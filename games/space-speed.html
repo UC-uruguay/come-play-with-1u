@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10163d">
+<title>スペース・トランスフォーム・レーサー</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 50% 0,#273d83,#10152f 65%);color:#fff;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;min-height:100vh}
+main{width:min(900px,100%);margin:auto;padding:20px 14px 36px}h1{font-size:clamp(25px,6vw,42px);margin:8px 0;color:#ffe77a;text-shadow:0 3px 18px #6d70ff}p{margin:6px 0 14px;color:#dce5ff}
+.hud{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:12px 0}.pill{background:#ffffff18;border:1px solid #ffffff35;border-radius:999px;padding:8px 14px;font-weight:700}
+#stage{position:relative;overflow:hidden;border:3px solid #a8baff;border-radius:22px;background:#172653;box-shadow:0 12px 40px #0008}
+canvas{display:block;width:100%;height:auto;aspect-ratio:16/9;touch-action:none}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;background:#08112dcc;padding:18px}.panel{max-width:480px;background:#182653ed;border:1px solid #9bb5ff;border-radius:20px;padding:20px;box-shadow:0 8px 35px #0008}.panel h2{color:#ffe77a;margin:0 0 8px}.panel button{margin-top:10px}
+button{border:0;border-radius:14px;padding:12px 18px;font-size:16px;font-weight:800;color:#152044;background:#ffe77a;cursor:pointer;box-shadow:0 4px 0 #b68d28}button:active{transform:translateY(2px);box-shadow:0 2px 0 #b68d28}.controls{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin:14px 0}.controls button{min-width:110px}.secondary{background:#a8d9ff;box-shadow:0 4px 0 #4b83ad}.small{font-size:13px;color:#bfcaff}.hidden{display:none!important}
+a{color:#ffe77a}footer{margin-top:18px;color:#aebbe9;font-size:13px}
+</style>
+</head>
+<body><main>
+<h1>🚀 スペース・トランスフォーム・レーサー</h1>
+<p>車・飛行機・船に変身！いちばん速く走って星を集めよう！</p>
+<div class="hud"><span class="pill" id="mode">🚗 地上モード</span><span class="pill">スコア：<b id="score">0</b></span><span class="pill">スピード：<b id="speed">0</b></span></div>
+<div id="stage"><canvas id="game" width="800" height="450" aria-label="宇宙を走る乗り物ゲーム"></canvas>
+<div class="overlay" id="start"><div class="panel"><h2>準備はいい？</h2><p>変身ボタンで乗り物を切り替えよう。星を集めて障害物をよけてね！</p><button id="startBtn">ゲームスタート！</button></div></div>
+<div class="overlay hidden" id="end"><div class="panel"><h2>レース終了！</h2><p>スコア：<b id="finalScore">0</b></p><button id="againBtn">もう一回あそぶ</button></div></div>
+</div>
+<div class="controls"><button id="transform" class="secondary">🔄 変身！</button><button id="boost">⚡ スーパーブースト</button><button id="pause" class="secondary">Ⅱ 一時停止</button></div>
+<p class="small">操作：← → キーで移動、スペースキーでブースト、Xキーで変身。スマホはボタンを押してね。</p>
+<footer><a href="../index.html">← COME PLAY WITH 1U! に戻る</a></footer>
+</main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const $=id=>document.getElementById(id);
+const modes=[{name:'地上モード',icon:'🚗',vehicle:'🚗',bg:'#263c70',ground:'#6b7d49',speed:1.0},{name:'空モード',icon:'✈️',vehicle:'✈️',bg:'#4386bd',ground:'#b6e4ff',speed:1.35},{name:'海モード',icon:'🚢',vehicle:'🚢',bg:'#075b83',ground:'#087e9b',speed:1.2},{name:'宇宙モード',icon:'🚀',vehicle:'🚀',bg:'#10112e',ground:'#29245d',speed:1.7}];
+let mode=0,playerX=400,score=0,baseSpeed=5,boost=0,objects=[],running=false,paused=false,frame=0,last=0;
+function updateHud(){ $('mode').textContent=modes[mode].icon+' '+modes[mode].name;$('score').textContent=score;$('speed').textContent=Math.round(baseSpeed*modes[mode].speed+(boost?5:0));}
+function transform(){mode=(mode+1)%modes.length;updateHud();}
+function spawn(){objects.push({x:35+Math.random()*730,y:-30,type:Math.random()<.55?'star':'rock',size:Math.random()<.55?15:20});}
+function draw(){
+ const m=modes[mode];ctx.fillStyle=m.bg;ctx.fillRect(0,0,800,450);
+ if(mode===3){for(let i=0;i<65;i++){let x=(i*137)%800,y=((i*71+frame*1.2)%450);ctx.fillStyle='#fff';ctx.fillRect(x,y,2,2)}}
+ if(mode===1){ctx.fillStyle='#ffffff55';for(let i=0;i<5;i++){let x=(i*190+frame*.5)%900-50;ctx.beginPath();ctx.arc(x,85+(i%2)*65,28,0,7);ctx.arc(x+28,90+(i%2)*65,22,0,7);ctx.fill()}}
+ ctx.fillStyle=m.ground;ctx.fillRect(0,350,800,100);
+ ctx.strokeStyle='#ffffff55';ctx.lineWidth=4;ctx.setLineDash([25,22]);ctx.lineDashOffset=-frame*2;ctx.beginPath();ctx.moveTo(0,400);ctx.lineTo(800,400);ctx.stroke();ctx.setLineDash([]);
+ objects.forEach(o=>{ctx.font=o.type==='star'?'30px sans-serif':'34px sans-serif';ctx.textAlign='center';ctx.fillText(o.type==='star'?'⭐':'🪨',o.x,o.y)});
+ ctx.font='58px sans-serif';ctx.textAlign='center';ctx.fillText(m.vehicle,playerX,330);
+ ctx.fillStyle='#fff';ctx.font='bold 18px sans-serif';ctx.textAlign='left';ctx.fillText('FORM '+(mode+1)+'/4',18,30);
+}
+function loop(t){if(!running)return;if(!paused){frame++;if(frame%48===0)spawn();let v=baseSpeed*modes[mode].speed+(boost?5:0);objects.forEach(o=>o.y+=v);objects=objects.filter(o=>o.y<480);objects.forEach(o=>{if(Math.abs(o.x-playerX)<35&&Math.abs(o.y-315)<35){if(o.type==='star'){score+=10;o.y=999}else{score=Math.max(0,score-5);o.y=999}}});if(boost>0)boost--;updateHud();draw();if(frame>60*60){finish();return}}last=t;requestAnimationFrame(loop)}
+function start(){score=0;frame=0;objects=[];mode=0;boost=0;running=true;paused=false;$('start').classList.add('hidden');$('end').classList.add('hidden');$('pause').textContent='Ⅱ 一時停止';updateHud();requestAnimationFrame(loop)}
+function finish(){running=false;$('finalScore').textContent=score;$('end').classList.remove('hidden')}
+function move(d){playerX=Math.max(45,Math.min(755,playerX+d))}
+$('startBtn').onclick=start;$('againBtn').onclick=start;$('transform').onclick=transform;
+$('boost').onclick=()=>{boost=55;updateHud()};
+$('pause').onclick=()=>{if(!running)return;paused=!paused;$('pause').textContent=paused?'▶ 再開':'Ⅱ 一時停止';if(!paused)requestAnimationFrame(loop)};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')move(-32);if(e.key==='ArrowRight')move(32);if(e.key==='x'||e.key==='X')transform();if(e.code==='Space'){e.preventDefault();boost=55}});
+canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();move((e.clientX-r.left)<r.width/2?-35:35)});
+draw();updateHud();
+</script></body></html>
