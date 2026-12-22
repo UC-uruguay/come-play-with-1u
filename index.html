@@ -29,9 +29,27 @@ h2{font-size:22px;color:#5b3a8e;margin-bottom:12px}
 .sns .tiktok{background:#222}.sns .youtube{background:#e62117}
 .note{font-size:14px;color:#666;margin-top:12px}
 footer{text-align:center;color:#aaa;font-size:13px;margin-top:32px}
+
+/* お知らせテロップ */
+.news-banner{position:relative;overflow:hidden;background:#5b3a8e;color:#fff;padding:11px 0;border-bottom:4px solid #ffd66e}
+.news-label{position:absolute;z-index:2;left:10px;top:50%;transform:translateY(-50%);background:#ffd66e;color:#49306f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;box-shadow:0 0 0 5px #5b3a8e}
+.news-track{display:flex;width:max-content;white-space:nowrap;animation:news-scroll 22s linear infinite;padding-left:100%;font-weight:bold;font-size:15px}
+.news-track span{padding-right:56px}
+.news-banner:hover .news-track{animation-play-state:paused}
+@keyframes news-scroll{from{transform:translateX(0)}to{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){.news-track{animation:none;padding-left:105px;white-space:normal;width:auto}}
 </style>
 </head>
 <body>
+
+<div class="news-banner" role="region" aria-label="最新のお知らせ">
+  <span class="news-label">📢 NEWS</span>
+  <div class="news-track" aria-label="2026年12月22日、うんちのいろあてゲームをリリースしました！">
+    <span>🎉 2026年12月22日　うんちのいろあてゲームをリリースしました！ 📦💩　さっそく遊んでみてね！</span>
+    <span aria-hidden="true">🎉 2026年12月22日　うんちのいろあてゲームをリリースしました！ 📦💩　さっそく遊んでみてね！</span>
+  </div>
+</div>
+
 <header class="hero">
   <span class="badge">COME PLAY WITH 1U!</span>
   <h1>私が一遊です。</h1>
