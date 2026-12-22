@@ -1,84 +1,83 @@
-// Natural neural TTS via Microsoft Edge Read Aloud voices (no API key).
-// Japanese: ja-JP-NanamiNeural / English: en-US-AriaNeural
-// Server-side only; responses are cached at the edge so repeat plays are instant.
-const TOKEN = "6A5AA1D4EAFF4E9FB37E23D68491D6F4";
-const VOICES = { ja: "ja-JP-NanamiNeural", en: "en-US-AriaNeural" };
+// Natural neural TTS, server-side (no keys in the public site).
+// 1st choice: Gemini TTS (very natural, ja/en) when GEMINI_API_KEY secret is set
+//             in Cloudflare Pages settings. Free tier + edge cache + length cap.
+// 2nd choice: Google Translate voice via this function (no key), also cached.
+// Client falls back to speechSynthesis only if this endpoint fails entirely.
 
-function esc(s) {
-  return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-          .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
-}
-async function secMsGec() {
-  // Windows file time, rounded down to 5 minutes, SHA-256 with the client token.
-  let ticks = (Date.now() / 1000 + 11644473600) * 1e7;
-  ticks -= ticks % 3e9;
-  const data = new TextEncoder().encode(`${ticks.toFixed(0)}${TOKEN}`);
-  const hash = await crypto.subtle.digest("SHA-256", data);
-  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
-}
-async function synthesize(text, lang) {
-  const voice = VOICES[lang];
-  const gec = await secMsGec();
-  const connId = crypto.randomUUID().replace(/-/g, "");
-  const url = "https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/edge/v1" +
-    `?TrustedClientToken=${TOKEN}&ConnectionId=${connId}` +
-    `&Sec-MS-GEC=${gec}&Sec-MS-GEC-Version=1-143.0.3650.75`;
-  const resp = await fetch(url, {
-    headers: {
-      "Upgrade": "websocket",
-      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0",
-      "Origin": "chrome-extension://jdiccldimpdaibmpdkjnbmckianbfold",
-      "Pragma": "no-cache",
-      "Cache-Control": "no-cache",
-      "Accept-Encoding": "gzip, deflate, br",
-      "Accept-Language": "en-US,en;q=0.9",
-    },
-  });
-  const ws = resp.webSocket;
-  if (!ws) throw new Error("websocket upgrade failed: " + resp.status);
-  ws.accept();
-  const chunks = [];
-  const done = new Promise((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error("tts timeout")), 20000);
-    ws.addEventListener("message", (ev) => {
-      if (typeof ev.data === "string") {
-        if (ev.data.includes("Path:turn.end")) { clearTimeout(timer); resolve(); }
-      } else {
-        const buf = new Uint8Array(ev.data);
-        if (buf.length < 2) return;
-        const headerLen = (buf[0] << 8) | buf[1];
-        const header = new TextDecoder().decode(buf.slice(2, 2 + headerLen));
-        if (header.includes("Path:audio")) chunks.push(buf.slice(2 + headerLen));
-      }
-    });
-    ws.addEventListener("error", () => { clearTimeout(timer); reject(new Error("tts socket error")); });
-    ws.addEventListener("close", () => { clearTimeout(timer); resolve(); });
-  });
-  const ts = new Date().toISOString();
-  ws.send(
-    `X-Timestamp:${ts}\r\nContent-Type:application/json; charset=utf-8\r\nPath:speech.config\r\n\r\n` +
-    JSON.stringify({ context: { synthesis: { audio: {
-      metadataoptions: { sentenceBoundaryEnabled: false, wordBoundaryEnabled: false },
-      outputFormat: "audio-24khz-48kbitrate-mono-mp3",
-    } } } })
-  );
-  const rate = lang === "ja" ? "-8%" : "-5%";
-  ws.send(
-    `X-RequestId:${connId}\r\nContent-Type:application/ssml+xml\r\nX-Timestamp:${ts}Z\r\nPath:ssml\r\n\r\n` +
-    `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${lang === "ja" ? "ja-JP" : "en-US"}'>` +
-    `<voice name='${voice}'><prosody rate='${rate}'>${esc(text)}</prosody></voice></speak>`
-  );
-  await done;
-  try { ws.close(); } catch (e) {}
-  if (!chunks.length) throw new Error("no audio returned");
-  const total = chunks.reduce((n, c) => n + c.length, 0);
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const c of chunks) { out.set(c, off); off += c.length; }
+function b64ToBytes(b64) {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
+function wavWrap(pcm, rate) {
+  const buf = new ArrayBuffer(44 + pcm.length);
+  const v = new DataView(buf);
+  const wstr = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  wstr(0, "RIFF"); v.setUint32(4, 36 + pcm.length, true); wstr(8, "WAVEfmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  wstr(36, "data"); v.setUint32(40, pcm.length, true);
+  new Uint8Array(buf).set(pcm, 44);
+  return new Uint8Array(buf);
+}
 
-export async function onRequestPost({ request }) {
+async function geminiTts(text, lang, key) {
+  const model = "gemini-3.8-flash-lite-tts";
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } },
+        },
+      }),
+    }
+  );
+  if (!resp.ok) throw new Error("gemini " + resp.status);
+  const data = await resp.json();
+  const part = data?.candidates?.[0]?.content?.parts?.find(p => p.inlineData?.data);
+  if (!part) throw new Error("gemini no audio");
+  const bytes = b64ToBytes(part.inlineData.data);
+  const mime = part.inlineData.mimeType || "";
+  if (mime.includes("wav")) return { bytes, type: "audio/wav" };
+  const rate = parseInt((mime.match(/rate=(\d+)/) || [])[1] || "24000", 10);
+  return { bytes: wavWrap(bytes, rate), type: "audio/wav" };
+}
+
+async function googleTts(text, lang) {
+  // Google voice accepts ~200 chars per request; split on sentence ends.
+  const pieces = [];
+  let cur = "";
+  for (const s of text.match(/[^。.!?！？]+[。.!?！？]?/g) || [text]) {
+    if (cur && cur.length + s.length > 180) { pieces.push(cur); cur = s; }
+    else cur += s;
+  }
+  if (cur) pieces.push(cur);
+  const parts = [];
+  for (const piece of pieces) {
+    const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob" +
+      `&tl=${lang === "ja" ? "ja" : "en"}&q=${encodeURIComponent(piece)}`;
+    const resp = await fetch(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36" },
+    });
+    if (!resp.ok) throw new Error("google " + resp.status);
+    parts.push(new Uint8Array(await resp.arrayBuffer()));
+  }
+  const total = parts.reduce((n, c) => n + c.length, 0);
+  const out = new Uint8Array(total);
+  let off = 0;
+  for (const c of parts) { out.set(c, off); off += c.length; }
+  if (!total) throw new Error("google empty");
+  return { bytes: out, type: "audio/mpeg" };
+}
+
+export async function onRequestPost({ request, env }) {
   const origin = request.headers.get("Origin");
   if (origin && new URL(origin).host !== new URL(request.url).host) {
     return new Response("forbidden", { status: 403 });
@@ -89,9 +88,10 @@ export async function onRequestPost({ request }) {
   const text = String(body.text || "").trim().slice(0, 600);
   if (!text) return new Response("empty", { status: 400 });
 
+  const engine = env.GEMINI_API_KEY ? "gemini" : "google";
   const cache = caches.default;
-  const keyText = lang + ":" + text;
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(keyText));
+  const digest = await crypto.subtle.digest("SHA-256",
+    new TextEncoder().encode(engine + ":" + lang + ":" + text));
   const keyHex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   const cacheKey = new Request(new URL("/api/tts-cache/" + keyHex, request.url).toString());
   const hit = await cache.match(cacheKey);
@@ -99,14 +99,22 @@ export async function onRequestPost({ request }) {
 
   let audio;
   try {
-    audio = await synthesize(text, lang);
+    audio = engine === "gemini"
+      ? await geminiTts(text, lang, env.GEMINI_API_KEY)
+      : await googleTts(text, lang);
   } catch (e) {
-    return new Response("tts failed: " + e.message, { status: 502 });
+    if (engine === "gemini") {
+      try { audio = await googleTts(text, lang); }
+      catch (e2) { return new Response("tts failed", { status: 502 }); }
+    } else {
+      return new Response("tts failed: " + e.message, { status: 502 });
+    }
   }
-  const res = new Response(audio, {
+  const res = new Response(audio.bytes, {
     headers: {
-      "Content-Type": "audio/mpeg",
+      "Content-Type": audio.type,
       "Cache-Control": "public, max-age=2592000, immutable",
+      "X-TTS-Engine": engine,
     },
   });
   await cache.put(cacheKey, res.clone());
