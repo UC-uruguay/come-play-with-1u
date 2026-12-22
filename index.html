@@ -289,17 +289,37 @@ section[id],h2[id]{scroll-margin-top:16px}
       for(var j=0;j<total;j++){dots[j].setAttribute('aria-current', j===idx?'true':'false');}
       counter.textContent=(localStorage.getItem('1u-lang')==='en')?('Panel '+(idx+1)+' / '+total):((idx+1)+' / '+total+' コマ目');
     }
-    document.getElementById('interest-prev').addEventListener('click',function(){go(idx-1);});
-    document.getElementById('interest-next').addEventListener('click',function(){go(idx+1);});
+    // 約10秒ごとに自動で次のコマへ（最後の次は最初へ）。手動操作でタイマーリセット。
+    // 読み上げ中・タブ非表示・カルーセルが画面外のときは進めない。
+    var AUTO_MS=10000, timer=null, carouselVisible=true;
+    var reduceMotion=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function speakingNow(){return !!(window.__1uSpeaking&&window.__1uSpeaking());}
+    function schedule(){
+      if(timer)clearTimeout(timer);
+      if(reduceMotion)return;
+      timer=setTimeout(function(){
+        if(!document.hidden&&carouselVisible&&!speakingNow()){go(idx+1);}
+        schedule();
+      },AUTO_MS);
+    }
+    function manual(n){go(n);schedule();}
+    document.getElementById('interest-prev').addEventListener('click',function(){manual(idx-1);});
+    document.getElementById('interest-next').addEventListener('click',function(){manual(idx+1);});
+    dots.forEach(function(d,n){d.addEventListener('click',function(){schedule();});});
     var startX=null;
     track.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;},{passive:true});
     track.addEventListener('touchend',function(e){
       if(startX===null)return;
       var dx=e.changedTouches[0].clientX-startX;
-      if(Math.abs(dx)>40){go(idx+(dx<0?1:-1));}
+      if(Math.abs(dx)>40){manual(idx+(dx<0?1:-1));}
       startX=null;
     },{passive:true});
-    go(0);document.addEventListener('1u-lang',function(){go(idx);});
+    if('IntersectionObserver' in window){
+      new IntersectionObserver(function(es){carouselVisible=es[0].isIntersecting;},{threshold:0.25})
+        .observe(document.getElementById('interest-carousel'));
+    }
+    document.addEventListener('1u-speaking',function(e){if(!e.detail)schedule();});
+    go(0);schedule();document.addEventListener('1u-lang',function(){go(idx);});
   })();
   </script>
 </section>
