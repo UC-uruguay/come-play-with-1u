@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ja">
+<html lang="ja" data-title-en="COME PLAY WITH 1U! | I am Ichiyu">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,52 +45,242 @@ footer{text-align:center;color:#aaa;font-size:13px;margin-top:32px}
 <div class="news-banner" role="region" aria-label="最新のお知らせ">
   <span class="news-label">📢 NEWS</span>
   <div class="news-track" aria-label="2026年12月22日、うんちのいろあてゲームをリリースしました！">
-    <span>🎉 新作ゲームをホームページに追加しました！ 🎮 ママのアカウントで作ったゲームも遊んでみてね！</span>
-    <span aria-hidden="true">🎉 新作ゲームをホームページに追加しました！ 🎮 ママのアカウントで作ったゲームも遊んでみてね！</span>
+    <span>🎉 新作ゲームをホームページに追加しました！ 🎮 <span data-en="A game made with Mama’s account">ママのアカウントで作ったゲーム</span>も遊んでみてね！</span>
+    <span aria-hidden="true">🎉 新作ゲームをホームページに追加しました！ 🎮 <span data-en="A game made with Mama’s account">ママのアカウントで作ったゲーム</span>も遊んでみてね！</span>
   </div>
 </div>
 
 <header class="hero">
   <span class="badge">COME PLAY WITH 1U!</span>
-  <h1>私が一遊です。</h1>
+  <h1 data-en="I am Ichiyu.">私が一遊です。</h1>
   <p class="langs">Yo soy ICHIYU.　我是一遊.</p>
-  <p class="goal">4歳までに自立を目指しています</p>
+  <p class="goal" data-en="Aiming to be independent by age four">4歳までに自立を目指しています</p>
 </header>
 <div class="wrap">
   <section>
-    <h2>🎮 今日のゲーム</h2>
+    <h2 data-en="🎮 Today’s Games">🎮 今日のゲーム</h2>
     <div class="cards">
       <a class="card" href="./games/space-speed.html">
-        <span class="icon">🚀</span>スペース・トランスフォーム・レーサー
-        <small>車・飛行機・船・ロケットに変身！最速を目指そう</small>
+        <span class="icon">🚀</span><span data-en="Space Transform Racer">スペース・トランスフォーム・レーサー</span>
+        <small><span data-en="Transform into a car, plane, ship, and rocket! Be the fastest!">車・飛行機・船・ロケットに変身！最速を目指そう</span></small>
       </a>
       <a class="card" href="./games/poop-color.html">
-        <span class="icon">📦💩</span>うんちのいろあてゲーム
-        <small>箱を開けて、うんちの色を当てよう！</small>
-        <small>できた日：2026年12月22日</small>
+        <span class="icon">📦💩</span><span data-en="Guess the Poop Color Game">うんちのいろあてゲーム</span>
+        <small><span data-en="Open the box and guess the poop color!">箱を開けて、うんちの色を当てよう！</span></small>
+        <small><span data-en="Made on December 22, 2026">できた日：2026年12月22日</span></small>
       </a>
       <a class="card" href="https://gemini.google.com/share/1bad83ab3c2094b740c66323a2e21457?skid=8dd70bbf-b2f3-4a5c-b045-9296b443f1c2&amp;pli=1" target="_blank" rel="noopener">
-        <span class="icon">🎮</span>ママのアカウントで作ったゲーム
-        <small>新しいゲームで遊んでみよう！</small>
+        <span class="icon">🎮</span><span data-en="A game made with Mama’s account">ママのアカウントで作ったゲーム</span>
+        <small><span data-en="Try the new game!">新しいゲームで遊んでみよう！</span></small>
       </a>
     </div>
   </section>
+<!-- 一遊の今の興味セクション：トップページの「今日のゲーム」の後などに挿入する想定。
+     スタイルはこのセクション内に閉じているので、既存CSSと競合しない。 -->
+<section class="interest" aria-labelledby="interest-title">
+  <style>
+    .interest{box-sizing:border-box;background:linear-gradient(160deg,#fff7e0,#ffeef6 60%,#e8f7ff)}
+    .interest *{box-sizing:border-box}
+    .interest h2{font-size:24px;color:#5b3a8e;margin:0 0 10px}
+    .interest .lead{margin:0 0 6px;font-size:16px}
+    .interest .lead strong{color:#e65c00}
+    .interest .quiz{display:inline-block;background:#fff;border:3px solid #ffd66e;border-radius:999px;
+      padding:6px 16px;font-weight:bold;color:#5b3a8e;margin:8px 0 18px;font-size:15px}
+    .interest .carousel{position:relative;max-width:560px;margin:0 auto}
+    .interest .viewport{overflow:hidden;border-radius:20px}
+    .interest .manga{display:flex;margin:0;padding:0;list-style:none;transition:transform .45s ease;touch-action:pan-y}
+    .interest .panel{flex:0 0 100%;min-width:0}
+    .interest .controls{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px}
+    .interest .navbtn{flex:0 0 auto;background:#5b3a8e;color:#fff;border:0;border-radius:999px;
+      padding:10px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+    .interest .navbtn:active{transform:scale(.96)}
+    .interest .dots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .interest .dot{width:12px;height:12px;border-radius:50%;border:2px solid #5b3a8e;background:#fff;padding:0;cursor:pointer}
+    .interest .dot[aria-current="true"]{background:#ff8fab}
+    .interest .counter{text-align:center;color:#5b3a8e;font-weight:bold;margin:8px 0 0;font-size:14px}
+    .interest .panel{background:#fff;border:3px solid #5b3a8e;border-radius:20px;overflow:hidden;
+      display:flex;flex-direction:column}
+    .interest .panel .num{display:inline-block;align-self:flex-start;background:#5b3a8e;color:#fff;
+      font-weight:bold;border-radius:0 0 14px 0;padding:2px 14px;font-size:14px}
+    .interest .panel svg{display:block;width:100%;height:auto}
+    .interest .bubble{margin:12px 14px 0;background:#fff8e7;border:2px solid #ffb7c5;border-radius:16px;
+      padding:10px 14px;font-weight:bold;color:#333;font-size:16px;line-height:1.6}
+    .interest .answer{margin:10px 14px 16px;font-size:15px;line-height:1.75;color:#444}
+    .interest .answer strong{color:#5b3a8e}
+  </style>
+
+  <h2 id="interest-title" data-en="🔭 What Ichiyu Loves Now">🔭 一遊の今の興味</h2>
+  <p class="lead" data-en-html="Lately, Ichiyu is a &lt;strong&gt;why?&lt;/strong&gt; question champion, asking one question after another. Bright summers and dark winters, echoes in tunnels, his beloved mama, and why we sleep — if it makes him curious, he wants to know everything about it.">最近の一遊は、日常の「<strong>なぜ？</strong>」を次々に聞いてくる質問名人です。
+  夏と冬の明るさ、トンネルの響き、大好きなママのこと、眠る理由まで——気になったら、とことん知りたくなります。</p>
+  <p class="quiz" data-en="🏆 Perfect scores on the space, sound, family, and sleep quizzes!">🏆 宇宙・音・家族・睡眠のクイズ、ぜんぶ満点でした！</p>
+
+  <div class="carousel" id="interest-carousel">
+    <div class="viewport">
+  <ol class="manga" id="interest-track">
+    <li class="panel">
+      <span class="num" data-en="Panel 1">1コマ目</span>
+      <svg viewBox="0 0 320 190" role="img" aria-label="傾いた地球が太陽のまわりを回っている絵">
+        <rect width="320" height="190" fill="#dff3ff"/>
+        <circle cx="52" cy="46" r="26" fill="#ffd93d"/>
+        <g stroke="#ffb703" stroke-width="4" stroke-linecap="round">
+          <line x1="52" y1="8" x2="52" y2="16"/><line x1="14" y1="46" x2="22" y2="46"/>
+          <line x1="82" y1="46" x2="90" y2="46"/><line x1="25" y1="19" x2="31" y2="25"/>
+          <line x1="73" y1="67" x2="79" y2="73"/>
+        </g>
+        <ellipse cx="205" cy="100" rx="95" ry="62" fill="none" stroke="#a8c8ec" stroke-width="3" stroke-dasharray="7 7"/>
+        <g transform="rotate(23.4 205 100)">
+          <line x1="205" y1="34" x2="205" y2="166" stroke="#5b3a8e" stroke-width="3" stroke-dasharray="5 5"/>
+          <circle cx="205" cy="100" r="42" fill="#6ec6ff"/>
+          <path d="M178 78q16-14 34-4q-4 16-22 16q-14 0-12-12Z" fill="#7ed491"/>
+          <path d="M196 118q20-6 30 8q-10 14-28 8q-10-6-2-16Z" fill="#7ed491"/>
+          <ellipse cx="205" cy="60" rx="16" ry="7" fill="#fff"/>
+          <ellipse cx="205" cy="140" rx="16" ry="7" fill="#fff"/>
+        </g>
+        <circle cx="112" cy="152" r="17" fill="#ffe0bd"/>
+        <path d="M95 148q4-18 17-18q14 0 17 18q-9-8-17-8q-8 0-17 8Z" fill="#5b3a2e"/>
+        <circle cx="106" cy="152" r="2.2" fill="#333"/><circle cx="118" cy="152" r="2.2" fill="#333"/>
+        <path d="M107 160q5 4 10 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        <path d="M98 182q2-14 14-14q12 0 14 14Z" fill="#ff8fab"/>
+      </svg>
+      <p class="bubble" data-en="“Why are summer days so long? Is it true the North Pole is bright at night?”">「なんで夏は明るい時間が長いの？ 北極は夜も明るいって本当？」</p>
+      <p class="answer" data-en-html="The Earth is &lt;strong&gt;tilted about 23.4 degrees&lt;/strong&gt; as it spins and travels around the Sun. The tilt changes how sunlight hits us, so brightness changes with the seasons. At the North and South Poles, there are days that stay bright all day, called the midnight sun, and days that stay dark, called polar night."><strong>地球は約23.4度傾いて</strong>、くるくる回りながら太陽のまわりを回っているよ。
+      傾き方で日の当たり方が変わるから、季節で明るさが変わるんだ。
+      北極や南極では、一日中明るい「白夜」や、一日中暗い「極夜」の日もあるよ。</p>
+    </li>
+
+    <li class="panel">
+      <span class="num" data-en="Panel 2">2コマ目</span>
+      <svg viewBox="0 0 320 190" role="img" aria-label="トンネルの中で声が壁に反射して響く絵">
+        <rect width="320" height="190" fill="#efe7ff"/>
+        <path d="M70 180V95a90 78 0 0 1 180 0v85h-42V98a48 44 0 0 0-96 0v82Z" fill="#8d7bb8"/>
+        <path d="M112 180V98a48 44 0 0 1 96 0v82Z" fill="#3d2c5e"/>
+        <g fill="none" stroke="#ffd93d" stroke-width="4" stroke-linecap="round">
+          <path d="M150 96q10-10 20 0"/><path d="M142 82q18-16 36 0"/>
+          <path d="M176 116q14 8 8 22"/><path d="M196 104q22 12 14 36"/>
+        </g>
+        <circle cx="140" cy="140" r="17" fill="#ffe0bd"/>
+        <path d="M123 136q4-18 17-18q14 0 17 18q-9-8-17-8q-8 0-17 8Z" fill="#5b3a2e"/>
+        <circle cx="134" cy="140" r="2.2" fill="#333"/><circle cx="146" cy="140" r="2.2" fill="#333"/>
+        <ellipse cx="140" cy="150" rx="4" ry="5" fill="#c25e7e"/>
+        <path d="M126 180q2-16 14-16q12 0 14 16Z" fill="#4cc9f0"/>
+      </svg>
+      <p class="bubble" data-en="“Yoo-hoo! Why does my voice echo in a tunnel?”">「やっほー！ なんでトンネルでは声が響くの？」</p>
+      <p class="answer" data-en-html="Sound travels as &lt;strong&gt;vibrations in the air&lt;/strong&gt;. When it hits the hard walls of a tunnel, it bounces back like a ball. Those bouncing sounds pile up, so you hear “yoo-hoo… hoo…” echoing.">音は、<strong>空気のふるえ（振動）</strong>が伝わって聞こえるんだ。
+      トンネルの硬い壁に当たると、ボールみたいにはね返って戻ってくるよ。
+      そのはね返った音が重なって、「やっほー…ほー…」と響いて聞こえるんだね。</p>
+    </li>
+
+    <li class="panel">
+      <span class="num" data-en="Panel 3">3コマ目</span>
+      <svg viewBox="0 0 320 190" role="img" aria-label="男の子とママが手をつないでいる絵">
+        <rect width="320" height="190" fill="#fff0f4"/>
+        <path d="M160 42c-8-16-38-14-38 4c0 14 20 24 38 38c18-14 38-24 38-38c0-18-30-20-38-4Z" fill="#ff8fab"/>
+        <circle cx="112" cy="118" r="20" fill="#ffe0bd"/>
+        <path d="M92 114q4-22 20-22q17 0 20 22q-10-10-20-10q-10 0-20 10Z" fill="#5b3a2e"/>
+        <circle cx="105" cy="118" r="2.4" fill="#333"/><circle cx="119" cy="118" r="2.4" fill="#333"/>
+        <path d="M106 127q6 5 12 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="97" cy="126" r="4" fill="#ffc2d1"/><circle cx="127" cy="126" r="4" fill="#ffc2d1"/>
+        <path d="M94 176q3-26 18-26q15 0 18 26Z" fill="#ffd93d"/>
+        <circle cx="208" cy="104" r="23" fill="#ffe0bd"/>
+        <path d="M184 118q-4-34 24-34q28 0 24 34q-2 14-8 20l-6-22q-10 6-20 0l-6 22q-6-6-8-20Z" fill="#7a4a2b"/>
+        <circle cx="200" cy="106" r="2.6" fill="#333"/><circle cx="216" cy="106" r="2.6" fill="#333"/>
+        <path d="M201 116q7 6 14 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="192" cy="115" r="4.5" fill="#ffc2d1"/><circle cx="224" cy="115" r="4.5" fill="#ffc2d1"/>
+        <path d="M186 178q3-34 22-34q19 0 22 34Z" fill="#b8e0d2"/>
+        <path d="M128 158q22 10 44-2" fill="none" stroke="#e8b08a" stroke-width="7" stroke-linecap="round"/>
+      </svg>
+      <p class="bubble" data-en="“I want to marry Mama! Why can’t I?”">「大好きなママと結婚したい！ なんでできないの？」</p>
+      <p class="answer" data-en-html="Marriage is &lt;strong&gt;a promise between two grown-ups to make a new family&lt;/strong&gt;. You and Mama are already family, right? Even without marrying, you can love her forever and hold hands and spend time together. Love comes in many shapes.">結婚は、<strong>大人同士が新しい家族を作る約束</strong>なんだ。
+      ママとは、もう家族だよね。結婚しなくても、ずっと大好きでいられるし、
+      手をつないで一緒に過ごせるよ。愛情には、いろいろな形があるんだ。</p>
+    </li>
+
+    <li class="panel">
+      <span class="num" data-en="Panel 4">4コマ目</span>
+      <svg viewBox="0 0 320 190" role="img" aria-label="月明かりの下で男の子が眠っている絵">
+        <rect width="320" height="190" fill="#2b2d5c"/>
+        <path d="M262 30a34 34 0 1 0 22 58a27 27 0 1 1-22-58Z" fill="#ffe89a"/>
+        <g fill="#fff">
+          <circle cx="40" cy="36" r="3"/><circle cx="96" cy="24" r="2.4"/><circle cx="150" cy="44" r="3"/>
+          <circle cx="206" cy="26" r="2.4"/><circle cx="64" cy="76" r="2.4"/><circle cx="296" cy="118" r="2.6"/>
+        </g>
+        <text x="196" y="112" font-size="22" fill="#cfd8ff" font-weight="bold">Z</text>
+        <text x="218" y="92" font-size="28" fill="#cfd8ff" font-weight="bold">Z</text>
+        <rect x="46" y="142" width="228" height="34" rx="16" fill="#8ecae6"/>
+        <rect x="52" y="122" width="62" height="30" rx="14" fill="#fff"/>
+        <circle cx="92" cy="132" r="19" fill="#ffe0bd"/>
+        <path d="M73 128q4-20 19-20q16 0 19 20q-10-9-19-9q-9 0-19 9Z" fill="#5b3a2e"/>
+        <path d="M80 134q4 3 8 0M96 134q4 3 8 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        <path d="M87 143q5 3 10 0" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        <path d="M108 150q60-14 120-2l10 28H108Z" fill="#ffb7c5"/>
+        <path d="M150 146l6 12l13 2l-9 9l2 13l-12-6l-12 6l2-13l-9-9l13-2Z" fill="#ffd93d"/>
+      </svg>
+      <p class="bubble" data-en="“Why would you die if you never sleep?”">「寝ないと、なんで死んじゃうの？」</p>
+      <p class="answer" data-en-html="While you sleep, &lt;strong&gt;your brain cleans itself up&lt;/strong&gt;, your body grows, and your tiredness goes away. If you stayed awake forever, none of that could happen, and your body and heart would get weaker. Sleep is how you recharge your energy.">眠っている間に、<strong>脳はお掃除</strong>をして、体は育って、疲れも回復するよ。
+      ずっと起きていると、そのお掃除も回復もできなくて、体も心も弱ってしまうんだ。
+      だから眠ることは、元気の充電なんだね。</p>
+    </li>
+  </ol>
+    </div>
+    <div class="controls">
+      <button type="button" class="navbtn" id="interest-prev" aria-label="前のコマ" data-en="◀ Back">◀ まえ</button>
+      <div class="dots" id="interest-dots" role="tablist" aria-label="コマ選択"></div>
+      <button type="button" class="navbtn" id="interest-next" aria-label="次のコマ" data-en="Next ▶">つぎ ▶</button>
+    </div>
+    <p class="counter" id="interest-counter" aria-live="polite"></p>
+  </div>
+  <script>
+  (function(){
+    var track=document.getElementById('interest-track');
+    var panels=track.children, total=panels.length, idx=0;
+    var dotsWrap=document.getElementById('interest-dots');
+    var counter=document.getElementById('interest-counter');
+    var dots=[];
+    for(var i=0;i<total;i++){
+      var d=document.createElement('button');
+      d.type='button'; d.className='dot';
+      d.setAttribute('aria-label',(i+1)+'コマ目を表示');
+      (function(n){d.addEventListener('click',function(){go(n);});})(i);
+      dotsWrap.appendChild(d); dots.push(d);
+    }
+    function go(n){
+      idx=((n%total)+total)%total;
+      track.style.transform='translateX(-'+(idx*100)+'%)';
+      for(var j=0;j<total;j++){dots[j].setAttribute('aria-current', j===idx?'true':'false');}
+      counter.textContent=(localStorage.getItem('1u-lang')==='en')?('Panel '+(idx+1)+' / '+total):((idx+1)+' / '+total+' コマ目');
+    }
+    document.getElementById('interest-prev').addEventListener('click',function(){go(idx-1);});
+    document.getElementById('interest-next').addEventListener('click',function(){go(idx+1);});
+    var startX=null;
+    track.addEventListener('touchstart',function(e){startX=e.touches[0].clientX;},{passive:true});
+    track.addEventListener('touchend',function(e){
+      if(startX===null)return;
+      var dx=e.changedTouches[0].clientX-startX;
+      if(Math.abs(dx)>40){go(idx+(dx<0?1:-1));}
+      startX=null;
+    },{passive:true});
+    go(0);document.addEventListener('1u-lang',function(){go(idx);});
+  })();
+  </script>
+</section>
+
+
   <section>
-    <h2>🎬 YouTube</h2>
-    <div class="video"><div><p style="font-size:42px;margin-bottom:12px">▶️</p><a class="youtube-cta" href="https://youtube.com/@ichiyu.theboy?si=50MPZccXSrhLxzm9" target="_blank" rel="noopener">一遊のYouTubeチャンネルを見る</a><p class="note">動画とチャンネルはこちらから！</p></div></div>
-    <p class="note">【YouTube】ぜひチャンネル登録お願いします！</p>
+    <h2 data-en="🎬 YouTube">🎬 YouTube</h2>
+    <div class="video"><div><p style="font-size:42px;margin-bottom:12px">▶️</p><a class="youtube-cta" href="https://youtube.com/@ichiyu.theboy?si=50MPZccXSrhLxzm9" target="_blank" rel="noopener"><span data-en="Watch Ichiyu’s YouTube channel">一遊のYouTubeチャンネルを見る</span></a><p class="note"><span data-en="Videos and channel are here!">動画とチャンネルはこちらから！</span></p></div></div>
+    <p class="note"><span data-en="Please subscribe to the YouTube channel!">【YouTube】ぜひチャンネル登録お願いします！</span></p>
   </section>
 
   <section>
-    <h2>📋 きろく</h2>
+    <h2 data-en="📋 Records">📋 きろく</h2>
     <div class="cards">
-      <a class="card" href="https://docs.google.com/spreadsheets/d/1ndO5frIv-VY0Ug7owLHcq-JPjPQ_TH-cW9tD6p7fVyI/edit?usp=drivesdk" target="_blank" rel="noopener"><span class="icon">💉</span>ワクチン・検査等／身長・体重<small>記録をGoogleスプレッドシートで開く</small></a>
-      <a class="card" href="https://docs.google.com/spreadsheets/d/1Xy7vjxenAW7p4Ql2ws69Whn1jxbI-MpF_hDOFi7655I/edit?usp=drivesdk" target="_blank" rel="noopener"><span class="icon">💰</span>一遊の仕分け表<small>収支の記録をGoogleスプレッドシートで開く</small></a>
+      <a class="card" href="https://docs.google.com/spreadsheets/d/1ndO5frIv-VY0Ug7owLHcq-JPjPQ_TH-cW9tD6p7fVyI/edit?usp=drivesdk" target="_blank" rel="noopener"><span class="icon">💉</span><span data-en="Vaccines, checkups, height &amp; weight">ワクチン・検査等／身長・体重</span><small><span data-en="Open the record in Google Sheets">記録をGoogleスプレッドシートで開く</span></small></a>
+      <a class="card" href="https://docs.google.com/spreadsheets/d/1Xy7vjxenAW7p4Ql2ws69Whn1jxbI-MpF_hDOFi7655I/edit?usp=drivesdk" target="_blank" rel="noopener"><span class="icon">💰</span><span data-en="Ichiyu’s balance sheet">一遊の仕分け表</span><small>収支の<span data-en="Open the record in Google Sheets">記録をGoogleスプレッドシートで開く</span></small></a>
     </div>
   </section>
 
 <section>
-    <h2>📱 SNS（お問い合わせもDMでどうぞ）</h2>
+    <h2 data-en="📱 SNS (DMs welcome!)">📱 SNS（お問い合わせもDMでどうぞ）</h2>
     <div class="sns">
       <a class="tiktok" href="https://www.tiktok.com/@toriaezu_uc" target="_blank" rel="noopener">TikTok</a>
       <a class="youtube" href="https://youtube.com/@ichiyu.theboy?si=50MPZccXSrhLxzm9" target="_blank" rel="noopener">YouTube</a>
@@ -99,5 +289,6 @@ footer{text-align:center;color:#aaa;font-size:13px;margin-top:32px}
 
   <footer>COME PLAY WITH 1U!</footer>
 </div>
+<script src="./assets/read-lang.js"></script>
 </body>
 </html>
