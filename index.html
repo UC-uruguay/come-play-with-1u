@@ -69,6 +69,9 @@ h2{font-size:28px}
 .sns a:active{transform:scale(.94)}
 .youtube-cta{font-size:19px;padding:20px 28px;border:4px solid #fff;box-shadow:0 6px 0 rgba(0,0,0,.2)}
 footer{color:#fff;font-weight:bold}
+html{scroll-behavior:smooth}
+section[id],h2[id]{scroll-margin-top:16px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -90,7 +93,7 @@ footer{color:#fff;font-weight:bold}
 <div class="wrap">
   <nav class="entrance" aria-label="おおきな入口">
     <a class="e-game" href="#games"><span class="icon">🎮</span><span data-en="Games">ゲーム</span></a>
-    <a class="e-video" href="https://youtube.com/@ichiyu.theboy?si=50MPZccXSrhLxzm9" target="_blank" rel="noopener"><span class="icon">🎬</span><span data-en="Videos">どうが</span></a>
+    <a class="e-video" href="#video"><span class="icon">🎬</span><span data-en="Videos">どうが</span></a>
     <a class="e-why" href="#interest-title"><span class="icon">🔭</span><span data-en="Why?">なぜ？</span></a>
     <a class="e-story" href="#ayumi"><span class="icon">🌈</span><span data-en="My Story">あゆみ</span></a>
   </nav>
@@ -108,7 +111,7 @@ footer{color:#fff;font-weight:bold}
       </a>
       <a class="card" href="https://gemini.google.com/share/1bad83ab3c2094b740c66323a2e21457?skid=8dd70bbf-b2f3-4a5c-b045-9296b443f1c2&amp;pli=1" target="_blank" rel="noopener">
         <span class="icon">🎮</span><span data-en="A game made with Mama’s account">ママのアカウントで作ったゲーム</span>
-        <small><span data-en="Try the new game!">新しいゲームで遊んでみよう！</span></small>
+        <small><span data-en="Try the new game! ↗">新しいゲームで遊んでみよう！ ↗</span></small>
       </a>
     </div>
   </section>
@@ -323,7 +326,7 @@ footer{color:#fff;font-weight:bold}
     </ol>
   </section>
 
-  <section data-say-ja="ゆーちゅーぶの、どうがが、みられるよ。ここを、おすと、いちゆうの、どうがが、はじまるよ。" data-say-en="You can watch videos here. Tap here, and Ichiyu's video will start.">
+  <section id="video" data-say-ja="ゆーちゅーぶの、どうがだよ。あかい、ぼたんを、おすと、ゆーちゅーぶに、いって、いちゆうの、どうがが、みられるよ。" data-say-en="These are Ichiyu's YouTube videos. Tap the red button to go to YouTube and watch them.">
     <h2 data-en="🎬 YouTube">🎬 YouTube</h2>
     <div class="video"><div><p style="font-size:42px;margin-bottom:12px">▶️</p><a class="youtube-cta" href="https://youtube.com/@ichiyu.theboy?si=50MPZccXSrhLxzm9" target="_blank" rel="noopener"><span data-en="Watch Ichiyu’s YouTube channel">一遊のYouTubeチャンネルを見る</span></a><p class="note"><span data-en="Videos and channel are here!">動画とチャンネルはこちらから！</span></p></div></div>
     <p class="note"><span data-en="Please subscribe to the YouTube channel!">【YouTube】ぜひチャンネル登録お願いします！</span></p>
@@ -332,9 +335,9 @@ footer{color:#fff;font-weight:bold}
   <section data-say-ja="いちゆうの、きろくだよ。びょういんの、きろくと、おかねの、きろくが、みられるよ。" data-say-en="These are Ichiyu's records. You can see his doctor records and his money records.">
     <h2 data-en="📋 Records">📋 きろく</h2>
     <div class="cards">
-      <a class="card" href="./records/vaccine.html"><span class="icon">💉</span><span data-en="Vaccines &amp; checkups">ワクチン・検査等</span><small><span data-en="See the cute record page">かわいい表で見る</span></small></a>
-      <a class="card" href="./records/growth.html"><span class="icon">📏</span><span data-en="Height &amp; weight">身長・体重</span><small><span data-en="See the growth chart">せいちょうグラフで見る</span></small></a>
-      <a class="card" href="./records/money.html"><span class="icon">💰</span><span data-en="Ichiyu’s balance sheet">一遊の仕分け表</span><small>収支の<span data-en="See the cute record page">かわいい表で見る</span></small></a>
+      <a class="card" href="./records/vaccine.html"><span class="icon">💉</span><span data-en="Vaccines &amp; checkups">ワクチン・検査等</span></a>
+      <a class="card" href="./records/growth.html"><span class="icon">📏</span><span data-en="Height &amp; weight">身長・体重</span></a>
+      <a class="card" href="./records/money.html"><span class="icon">💰</span><span data-en="Ichiyu’s balance sheet">一遊の仕分け表</span></a>
     </div>
   </section>
 
