@@ -1,10 +1,9 @@
 (function(){
 var lang=localStorage.getItem('1u-lang')||'ja';
 var speaking=false;
-var css='.rl-bar{position:sticky;top:0;z-index:999;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:10px 8px;background:#5b3a8e}'
-+'.rl-bar button,.rl-read{font-family:inherit;font-weight:bold;border:0;border-radius:999px;cursor:pointer}'
-+'.rl-bar button{font-size:26px;min-width:64px;min-height:56px;padding:8px 16px;background:#ffd66e;color:#49306f;box-shadow:0 3px 0 #c79a1b}'
-+'.rl-bar button:active,.rl-read:active{transform:scale(.95)}'
+var css='.rl-lang{position:fixed;right:12px;bottom:12px;z-index:999;width:44px;height:44px;border-radius:50%;border:2px solid #c79a1b;background:rgba(255,214,110,.85);color:#49306f;font-family:inherit;font-weight:bold;font-size:15px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}'
++'.rl-read{font-family:inherit;font-weight:bold;border:0;border-radius:999px;cursor:pointer}'
++'.rl-lang:active,.rl-read:active{transform:scale(.95)}'
 +'.rl-read{display:inline-flex;align-items:center;justify-content:center;width:60px;height:60px;font-size:28px;padding:0;margin:0 0 12px;border-radius:50%;background:#ff8fab;color:#fff;box-shadow:0 3px 0 #d65c7e}'
 +'.panel.rl-read{margin:0 14px 16px;align-self:flex-start}'
 +'.rl-loading{animation:rlpulse .7s ease-in-out infinite alternate}'
@@ -143,7 +142,7 @@ return out;
 
 function cleanText(el){
 var c=el.cloneNode(true);
-c.querySelectorAll('button,script,style,svg,.rl-bar,[aria-hidden="true"],.counter,.news-label').forEach(function(n){n.remove();});
+c.querySelectorAll('button,script,style,svg,[aria-hidden="true"],.counter,.news-label').forEach(function(n){n.remove();});
 return (c.innerText||c.textContent||'').replace(/\s+/g,' ').trim();
 }
 // 子ども向け言い換え文（data-say-ja / data-say-en）があれば逐語読みせずそれを読む。
@@ -166,7 +165,7 @@ var playGen=0, audioEl=null, abortCtl=null, blobCache={};
 function setLoading(btn,on){
 if(!btn)return;
 btn.classList.toggle('rl-loading',!!on);
-btn.textContent=on?'⏳':(btn===allBtn?'▶':'🔊');
+btn.textContent=on?'⏳':'🔊';
 }
 function chunkText(say){
 var parts=splitSentences(say), chunks=[], cur='';
@@ -200,9 +199,11 @@ speechSynthesis.speak(u);
 speaking=true;updateStop();
 var iv=setInterval(function(){if(!speechSynthesis.speaking&&!speechSynthesis.pending){speaking=false;updateStop();clearInterval(iv);}},400);
 }
+var currentBtn=null;
 function speak(text,btn){
 if(!text)return;
-stop();
+if(speaking&&btn&&btn===currentBtn){stop();return;}
+stop();currentBtn=btn||null;
 var gen=++playGen;
 var say=(lang==='en')?toSayEn(text):toSayJa(text);
 // ニューラル音声では読点だらけだと不自然なので、文の切れ目だけ残す
@@ -238,11 +239,11 @@ playGen++;
 if(abortCtl){try{abortCtl.abort();}catch(e){}abortCtl=null;}
 if(audioEl){try{audioEl.pause();audioEl.src='';}catch(e){}audioEl=null;}
 if('speechSynthesis' in window)speechSynthesis.cancel();
-speaking=false;updateStop();
+speaking=false;currentBtn=null;updateStop();
 document.querySelectorAll('.rl-loading').forEach(function(b){setLoading(b,false);});
 }
-var stopBtn,allBtn,langBtn;
-function updateStop(){if(stopBtn){stopBtn.textContent='⏹';stopBtn.setAttribute('aria-label',lang==='en'?'Stop':'とめる');}}
+var langBtn;
+function updateStop(){}
 function applyLang(){
 document.documentElement.lang=(lang==='en')?'en':'ja';
 document.querySelectorAll('[data-en]').forEach(function(el){
@@ -257,23 +258,16 @@ if(document.documentElement.dataset.titleEn){
 if(!document.documentElement.dataset.titleJa)document.documentElement.dataset.titleJa=document.title;
 document.title=(lang==='en')?document.documentElement.dataset.titleEn:document.documentElement.dataset.titleJa;
 }
-if(allBtn){allBtn.textContent='▶';allBtn.setAttribute('aria-label',lang==='en'?'Read all':'ぜんぶよんで');}
-if(langBtn){langBtn.textContent=(lang==='en')?'あ':'EN';langBtn.style.fontSize='22px';langBtn.setAttribute('aria-label',lang==='en'?'日本語':'English');}
+if(langBtn){langBtn.textContent=(lang==='en')?'あ':'EN';langBtn.setAttribute('aria-label',lang==='en'?'日本語':'English');}
 document.querySelectorAll('.rl-read').forEach(function(b){b.textContent='🔊';b.setAttribute('aria-label',lang==='en'?'Read':'よんで');});
 updateStop();
 localStorage.setItem('1u-lang',lang);
 document.dispatchEvent(new CustomEvent('1u-lang',{detail:lang}));
 }
 function init(){
-var bar=document.createElement('div');bar.className='rl-bar';
-allBtn=document.createElement('button');allBtn.type='button';
-allBtn.addEventListener('click',function(){speak(sayText(document.body),allBtn);});
-stopBtn=document.createElement('button');stopBtn.type='button';
-stopBtn.addEventListener('click',stop);
-langBtn=document.createElement('button');langBtn.type='button';
+langBtn=document.createElement('button');langBtn.type='button';langBtn.className='rl-lang';
 langBtn.addEventListener('click',function(){stop();lang=(lang==='en')?'ja':'en';applyLang();});
-bar.appendChild(allBtn);bar.appendChild(stopBtn);bar.appendChild(langBtn);
-document.body.insertBefore(bar,document.body.firstChild);
+document.body.appendChild(langBtn);
 var targets=document.querySelectorAll('header.hero, section,.panel, main');
 targets.forEach(function(el){
 if(el.tagName==='MAIN'&&document.querySelector('section'))return;
