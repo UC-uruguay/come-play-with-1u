@@ -125,7 +125,7 @@ section[id],h2[id]{scroll-margin-top:16px}
   </section>
 <!-- 一遊の今の興味セクション：トップページの「今日のゲーム」の後などに挿入する想定。
      スタイルはこのセクション内に閉じているので、既存CSSと競合しない。 -->
-<section class="interest" aria-labelledby="interest-title" data-say-ja="いちゆうの、いま、きになることだよ。なぜ、なぜって、たくさん、きいているよ。おはなしが、よっつ、あるよ。すぴーかーの、ぼたんを、おすと、きけるよ。" data-say-en="These are the things Ichiyu wonders about now. He asks why, why, why. There are four little stories. Tap the speaker button to listen.">
+<section class="interest" aria-labelledby="interest-title" data-say-ja="いちゆうの、いま、きになることだよ。なぜ、なぜって、たくさん、きいているよ。おはなしが、いつつ、あるよ。すぴーかーの、ぼたんを、おすと、きけるよ。" data-say-en="These are the things Ichiyu wonders about now. He asks why, why, why. There are five little stories. Tap the speaker button to listen.">
   <style>
     .interest{box-sizing:border-box;background:linear-gradient(160deg,#fff7e0,#ffeef6 60%,#e8f7ff)}
     .interest *{box-sizing:border-box}
@@ -158,8 +158,8 @@ section[id],h2[id]{scroll-margin-top:16px}
   </style>
 
   <h2 id="interest-title" data-en="🔭 What Ichiyu Loves Now">🔭 一遊の今の興味</h2>
-  <p class="lead" data-en-html="Lately, Ichiyu is a &lt;strong&gt;why?&lt;/strong&gt; question champion, asking one question after another. Bright summers and dark winters, echoes in tunnels, his beloved mama, and why we sleep — if it makes him curious, he wants to know everything about it.">最近の一遊は、日常の「<strong>なぜ？</strong>」を次々に聞いてくる質問名人です。
-  夏と冬の明るさ、トンネルの響き、大好きなママのこと、眠る理由まで——気になったら、とことん知りたくなります。</p>
+  <p class="lead" data-en-html="Lately, Ichiyu is a &lt;strong&gt;why?&lt;/strong&gt; question champion, asking one question after another. Bright summers and dark winters, echoes in tunnels, his beloved mama, why we sleep, and what 3D is — if it makes him curious, he wants to know everything about it.">最近の一遊は、日常の「<strong>なぜ？</strong>」を次々に聞いてくる質問名人です。
+  夏と冬の明るさ、トンネルの響き、大好きなママのこと、眠る理由、3Dってなに？まで——気になったら、とことん知りたくなります。</p>
   <p class="quiz" data-en="🏆 Perfect scores on the space, sound, family, and sleep quizzes!">🏆 宇宙・音・家族・睡眠のクイズ、ぜんぶ満点でした！</p>
 
   <div class="carousel" id="interest-carousel">
@@ -268,7 +268,28 @@ section[id],h2[id]{scroll-margin-top:16px}
       ずっと起きていると、そのお掃除も回復もできなくて、体も心も弱ってしまうんだ。
       だから眠ることは、元気の充電なんだね。</p>
     </li>
-  </ol>
+      <li class="panel" data-say-ja="さんでぃーって、なに？ふつうの、えは、ぺったんこだよ。さんでぃーは、まえと、うしろが、あるよ。ぐるっと、まわって、みたり、なかに、はいって、あるいたり、できるよ。ママの、れーすの、げーむや、こうふの、まちを、うまに、のって、はしる、げーむみたいだよ。" data-say-en="What is 3D? A normal picture is flat. 3D has front and back, near and far. You can go around and look, or go inside and walk. It is like Mama's racing game, and the game where you ride a horse through Kofu town.">
+      <span class="num" data-en="Panel 5">5コマ目</span>
+      <svg viewBox="0 0 320 190" role="img" aria-label="ぺったんこな四角と、奥行きのある箱を比べた絵">
+        <rect width="320" height="190" fill="#e8f7ff"/>
+        <rect x="28" y="45" width="92" height="92" rx="8" fill="#ffd66e" stroke="#5b3a8e" stroke-width="4"/>
+        <circle cx="58" cy="82" r="7" fill="#5b3a8e"/><circle cx="90" cy="82" r="7" fill="#5b3a8e"/>
+        <path d="M55 112 Q74 126 93 112" fill="none" stroke="#5b3a8e" stroke-width="4" stroke-linecap="round"/>
+        <text x="74" y="162" font-size="15" font-weight="bold" fill="#5b3a8e" text-anchor="middle">ぺったんこ</text>
+        <polygon points="175,65 255,65 255,145 175,145" fill="#ffd66e" stroke="#5b3a8e" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="175,65 205,32 285,32 255,65" fill="#ffe9a8" stroke="#5b3a8e" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="255,65 285,32 285,112 255,145" fill="#ffb84d" stroke="#5b3a8e" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="200" cy="98" r="7" fill="#5b3a8e"/><circle cx="230" cy="98" r="7" fill="#5b3a8e"/>
+        <path d="M197 122 Q215 136 233 122" fill="none" stroke="#5b3a8e" stroke-width="4" stroke-linecap="round"/>
+        <text x="230" y="172" font-size="15" font-weight="bold" fill="#5b3a8e" text-anchor="middle">3D：奥行きがあるよ！</text>
+      </svg>
+      <p class="bubble" data-en="“What is 3D?”">「3Dってなに？」</p>
+      <p class="answer" data-en-html="A normal picture is &lt;strong&gt;flat&lt;/strong&gt;, like paper, and you can only look at it from the front. 3D has &lt;strong&gt;front and back, near and far&lt;/strong&gt;. You can go around and look from the side or behind, and go inside and walk around, like a real town. Mama's racing game is 3D, and so is the game where you ride a horse through Kofu town.">ふつうの絵は、紙みたいに<strong>ぺったんこ</strong>で、前からしか見られないね。
+      3Dは、<strong>前と後ろ、近いと遠い</strong>があるよ。ぐるっと回って横や後ろから見たり、
+      本物の街みたいに中に入って歩いたりできるんだ。
+      ママのレースゲームも、甲府の街を馬に乗って走るゲームも3Dだよ。</p>
+    </li>
+</ol>
     </div>
     <div class="controls">
       <button type="button" class="navbtn" id="interest-prev" aria-label="前のコマ" data-en="◀ Back">◀ まえ</button>
