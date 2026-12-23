@@ -185,6 +185,16 @@ body:JSON.stringify({text:text,lang:lang}),signal:signal})
 .then(function(r){if(!r.ok)throw new Error('tts '+r.status);return r.blob();})
 .then(function(b){var u=URL.createObjectURL(b);blobCache[key]=u;return u;});
 }
+// サーバー音声用：漢字や句読点はそのまま残した方が抑揚が自然になる。
+// 読み間違いやすい名前だけ直し、細切れの読点はつないで間延びを防ぐ。
+function toNaturalJa(text){
+var t=text.replace(/COME PLAY WITH 1U/g,'カム・プレイ・ウィズ・いちゆう')
+.replace(/1U/g,'いちゆう').replace(/一遊/g,'いちゆう').replace(/士喜/g,'しき')
+.replace(/YouTube/g,'ユーチューブ').replace(/TikTok/g,'ティックトック');
+t=t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}\u{25A0}-\u{25FF}]/gu,'');
+t=t.replace(/、(?=[ぁ-んァ-ヶ])/g,'');
+return t.replace(/\s+/g,' ').trim();
+}
 function speakFallback(say){
 if(!('speechSynthesis' in window))return;
 speechSynthesis.cancel();
@@ -193,7 +203,7 @@ splitSentences(say).forEach(function(p){
 var u=new SpeechSynthesisUtterance(p);
 u.lang=(lang==='en')?'en-US':'ja-JP';
 if(voice)u.voice=voice;
-u.rate=(lang==='en')?0.95:0.92;
+u.rate=1.05;
 u.pitch=1.0;
 speechSynthesis.speak(u);
 });
@@ -206,9 +216,7 @@ if(!text)return;
 if(speaking&&btn&&btn===currentBtn){stop();return;}
 stop();currentBtn=btn||null;
 var gen=++playGen;
-var say=(lang==='en')?toSayEn(text):toSayJa(text);
-// ニューラル音声では読点だらけだと不自然なので、文の切れ目だけ残す
-if(lang!=='en')say=say.replace(/、/g,' ');
+var say=(lang==='en')?toSayEn(text):toNaturalJa(text);
 var chunks=chunkText(say);
 if(!chunks.length)return;
 setSpeaking(true);updateStop();setLoading(btn,true);
@@ -222,7 +230,7 @@ nextFetch.then(function(url){
 if(gen!==playGen)return;
 setLoading(btn,false);
 if(i+1<chunks.length)nextFetch=fetchAudio(chunks[i+1],signal);
-audioEl=new Audio(url);
+audioEl=new Audio(url);audioEl.playbackRate=1.15;audioEl.preservesPitch=true;if('mozPreservesPitch' in audioEl)audioEl.mozPreservesPitch=true;if('webkitPreservesPitch' in audioEl)audioEl.webkitPreservesPitch=true;
 audioEl.onended=function(){play(i+1);};
 audioEl.onerror=function(){play(i+1);};
 return audioEl.play();
@@ -230,7 +238,7 @@ return audioEl.play();
 if(gen!==playGen||(err&&err.name==='AbortError'))return;
 setLoading(btn,false);
 // サーバー音声が使えないときだけブラウザの声で読む
-speakFallback(say);
+speakFallback((lang==='en')?say:toSayJa(text));
 });
 }
 play(0);

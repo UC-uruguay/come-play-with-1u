@@ -55,6 +55,8 @@ h2{font-size:28px}
 .cards .card:nth-child(2){background:#ffa93d;color:#fff}
 .cards .card:nth-child(3){background:#4cc96f;color:#fff}
 .cards .card small{color:rgba(255,255,255,.92);font-size:14px}
+.game-note{font-weight:bold;font-size:16px;line-height:1.6;margin:0 0 14px;color:#5b3a8e;overflow-wrap:anywhere}
+.card .made{display:block;font-weight:bold;color:#fff;margin-top:10px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
 .entrance{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}
 .entrance a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:#fff;font-weight:900;font-size:26px;border:5px solid #fff;border-radius:36px;padding:26px 8px 20px;box-shadow:0 8px 0 rgba(0,0,0,.2)}
 .entrance a .icon{font-size:64px;line-height:1.15}
@@ -97,21 +99,27 @@ section[id],h2[id]{scroll-margin-top:16px}
     <a class="e-why" href="#interest-title"><span class="icon">🔭</span><span data-en="Why?">なぜ？</span></a>
     <a class="e-story" href="#ayumi"><span class="icon">🌈</span><span data-en="My Story">あゆみ</span></a>
   </nav>
-  <section id="games" data-say-ja="きょうの、ゲームだよ。うちゅうの、ゲームと、うんちの、いろあてゲームと、ママの、ゲームが、あそべるよ。あそびたい、ゲームを、おしてね。" data-say-en="These are today's games. You can play the space game, the poop color game, and Mama's game. Tap the game you want to play.">
+  <section id="games" data-say-ja="きょうのゲームだよ。このゲームは全部、いちゆうがAIに話しかけて、自分で作ったよ。うちゅうのゲームと、うんちのいろあてゲームと、ママのゲームが遊べるよ。遊びたいゲームを押してね。" data-say-en="These are today's games. Ichiyu made all of them by talking to AI. You can play the space game, the poop color game, and Mama's game. Tap the game you want to play.">
     <h2 data-en="🎮 Today’s Games">🎮 今日のゲーム</h2>
+    <p class="game-note" data-en="Ichiyu made all these games by talking to AI!">このゲームは全部、一遊がAIに話しかけて自分で作ったよ！</p>
     <div class="cards">
       <a class="card" href="./games/space-speed.html">
         <span class="icon">🚀</span><span data-en="Space Transform Racer">スペース・トランスフォーム・レーサー</span>
         <small><span data-en="Transform into a car, plane, ship, and rocket! Be the fastest!">車・飛行機・船・ロケットに変身！最速を目指そう</span></small>
+        <small class="made"><span data-en="Ichiyu made this by talking to AI">一遊がAIに話しかけて作ったよ</span></small>
+        <small><span data-en="Made on December 22, 2026">できた日：2026年12月22日</span></small>
       </a>
       <a class="card" href="./games/poop-color.html">
         <span class="icon">📦💩</span><span data-en="Guess the Poop Color Game">うんちのいろあてゲーム</span>
         <small><span data-en="Open the box and guess the poop color!">箱を開けて、うんちの色を当てよう！</span></small>
+        <small class="made"><span data-en="Ichiyu made this by talking to AI">一遊がAIに話しかけて作ったよ</span></small>
         <small><span data-en="Made on December 22, 2026">できた日：2026年12月22日</span></small>
       </a>
       <a class="card" href="https://gemini.google.com/share/1bad83ab3c2094b740c66323a2e21457?skid=8dd70bbf-b2f3-4a5c-b045-9296b443f1c2&amp;pli=1" target="_blank" rel="noopener">
         <span class="icon">🎮</span><span data-en="A game made with Mama’s account">ママのアカウントで作ったゲーム</span>
         <small><span data-en="Try the new game! ↗">新しいゲームで遊んでみよう！ ↗</span></small>
+        <small class="made"><span data-en="Ichiyu made this by talking to AI, with Mama’s account">一遊がAIに話しかけて作ったよ（ママのアカウントで）</span></small>
+        <small><span data-en="Made on December 21, 2026">できた日：2026年12月21日</span></small>
       </a>
     </div>
   </section>

@@ -24,17 +24,19 @@ function wavWrap(pcm, rate) {
 }
 
 async function geminiTts(text, lang, key) {
-  const model = "gemini-3.8-flash-lite-tts";
+  const model = "gemini-3.8-flash-tts";
   const resp = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text }] }],
+        contents: [{ parts: [{ text: (lang === "ja"
+            ? "次の文を、温かく自然な声で、子どもに話しかけるように、少し速めのテンポで読み上げてください。文そのものだけを読んでください。\n\n"
+            : "Read the following aloud in a warm, natural voice, as if speaking to a child, at a slightly brisk pace. Read only the text itself.\n\n") + text }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } },
+          speechConfig: { languageCode: lang === "ja" ? "ja-JP" : "en-US", voiceConfig: { prebuiltVoiceConfig: { voiceName: "Leda" } } },
         },
       }),
     }
@@ -91,7 +93,7 @@ export async function onRequestPost({ request, env }) {
   const engine = env.GEMINI_API_KEY ? "gemini" : "google";
   const cache = caches.default;
   const digest = await crypto.subtle.digest("SHA-256",
-    new TextEncoder().encode(engine + ":" + lang + ":" + text));
+    new TextEncoder().encode("v2:" + engine + ":" + lang + ":" + text));
   const keyHex = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, "0")).join("");
   const cacheKey = new Request(new URL("/api/tts-cache/" + keyHex, request.url).toString());
   const hit = await cache.match(cacheKey);
