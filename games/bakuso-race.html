@@ -1,32 +1,1449 @@
-<!doctype html>
-<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#071b38"><title>爆走競争ゲーム</title>
-<style>
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#071b38;color:#fff;font-family:system-ui,"Hiragino Maru Gothic ProN",sans-serif;touch-action:none}#game{position:fixed;inset:0;width:100%;height:100%;display:block}#hud{position:fixed;z-index:2;top:8px;left:8px;right:8px;display:flex;gap:5px;justify-content:space-between;pointer-events:none}.pill{background:#071b38dd;border:2px solid #8ceaff;border-radius:13px;padding:6px 8px;font-weight:900;font-size:clamp(11px,3vw,16px)}.pill b{color:#ffe66d}#sound{pointer-events:auto;border:0;color:white;background:#233d65;border-radius:12px;padding:6px}#overlay{position:fixed;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,#0ea5e9ee,#172554f5 60%,#312e81f5);padding:14px;text-align:center}#panel{width:min(560px,100%);max-height:96%;overflow:auto;background:#0c2149ed;border:3px solid #75e3ff;border-radius:25px;padding:17px;box-shadow:0 12px 35px #0008}h1{font-size:clamp(27px,7vw,40px);margin:3px 0 7px;color:#ffe66d}p{margin:7px 0 12px}.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:13px 0}.mode{border:3px solid #7892b8;background:#172e57;border-radius:15px;padding:10px 3px;color:#fff;font-weight:900;font-size:14px}.mode i{display:block;font-style:normal;font-size:34px}.mode.sel{border-color:#ffe66d;background:#36527c;box-shadow:0 0 14px #ffe66d}.cars{display:flex;gap:7px;justify-content:center;margin:10px 0}.car{border:2px solid #7892b8;background:#172e57;border-radius:12px;padding:7px 10px;color:#fff;font-size:12px}.car.sel{border-color:#ffe66d;background:#36527c}.main{border:0;border-radius:16px;padding:14px 28px;background:linear-gradient(#ffe66d,#ff9f1c);color:#4a2300;font-weight:1000;font-size:22px;box-shadow:0 5px #9b4a00;width:100%}.sub{font-size:13px;color:#cde8ff}#boost{position:fixed;z-index:3;bottom:20px;right:16px;border:3px solid #ffe66d;border-radius:50%;width:82px;height:82px;background:linear-gradient(145deg,#ff3864,#ff9f1c);font-weight:1000;font-size:15px;color:white;box-shadow:0 5px #9a1c32;display:none}#boost:active{transform:translateY(4px)}
-</style></head><body>
-<canvas id="game"></canvas><div id="hud" style="display:none"><div class="pill"><b id="rank">1</b>位</div><div class="pill"><b id="speed">0</b> km/h</div><div class="pill">⭐ <b id="stars">0</b></div><div class="pill">🏁 <b id="dist">1200</b>m</div><button id="sound">🔊</button></div><button id="boost">🔥<br>ブースト</button>
-<div id="overlay"><div id="panel"><h1>🏁 爆走競争ゲーム</h1><p>今日はどの乗り物で爆走する？</p><div class="modes"><button class="mode sel" data-mode="car"><i>🏎️</i>地上コース</button><button class="mode" data-mode="boat"><i>🚤</i>海のコース</button><button class="mode" data-mode="plane"><i>✈️</i>空のコース</button></div><div class="cars" id="cars"><button class="car sel" data-car="0">🔴 レッド</button><button class="car" data-car="1">🔵 ブルー</button><button class="car" data-car="2">🟡 イエロー</button></div><button class="main" id="start">スタート！</button><p class="sub">👆 画面を指で左右になぞって操作！<br>⭐ 星を集めて、障害物をよけよう！<br>🔥 ブーストで一気に加速！</p></div></div>
-<script>
-(()=>{const c=document.getElementById('game'),g=c.getContext('2d'),$=id=>document.getElementById(id);let W,H,D,mode='car',car=0,playing=false,last=0,time=0,dist=1200,speed=150,stars=0,boost=0,px=0,target=0,items=[],muted=false,audio=null;
-const palettes=[['#ff4b4b','🔴'],['#29b6ff','🔵'],['#ffd447','🟡']];
-document.querySelectorAll('.mode').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;document.querySelectorAll('.mode').forEach(q=>q.classList.toggle('sel',q===b));});
-document.querySelectorAll('.car').forEach(b=>b.onclick=()=>{car=+b.dataset.car;document.querySelectorAll('.car').forEach(q=>q.classList.toggle('sel',q===b));});
-function resize(){D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;c.style.width=W+'px';c.style.height=H+'px';g.setTransform(D,0,0,D,0,0)}addEventListener('resize',resize);resize();
-const horizon=()=>H*.28, half=t=>W*(.12+t*.38), yAt=t=>horizon()+t*H*.82;
-function background(){let sky=g.createLinearGradient(0,0,0,H);if(mode==='boat'){sky.addColorStop(0,'#64d9ff');sky.addColorStop(.35,'#b8f3ff');sky.addColorStop(.36,'#078dc8');sky.addColorStop(1,'#034b86')}else if(mode==='plane'){sky.addColorStop(0,'#142d69');sky.addColorStop(.55,'#478fe0');sky.addColorStop(1,'#b9eaff')}else{sky.addColorStop(0,'#43c5ff');sky.addColorStop(.48,'#d7f8ff');sky.addColorStop(.49,'#39934d');sky.addColorStop(1,'#176b39')}g.fillStyle=sky;g.fillRect(0,0,W,H);
-if(mode==='plane'){for(let i=0;i<9;i++){let xx=(i*137+time*.025)%(W+100)-50,yy=H*(.12+(i%4)*.12);g.fillStyle='#ffffffaa';g.beginPath();g.ellipse(xx,yy,35,9,0,0,7);g.ellipse(xx+18,yy-6,22,12,0,0,7);g.fill()}}
-if(mode==='boat'){for(let i=0;i<16;i++){let yy=(i*83+time*.16)%(H+50);g.strokeStyle='#b7f4ff66';g.lineWidth=2;g.beginPath();g.moveTo(0,yy);g.lineTo(W,yy-8);g.stroke()}}
-}
-function course(){let h=horizon();if(mode==='car'){g.fillStyle='#50596d';g.beginPath();g.moveTo(W/2-W*.1,h);g.lineTo(W/2+W*.1,h);g.lineTo(W*.99,H);g.lineTo(W*.01,H);g.fill();for(let i=0;i<16;i++){let t=(i/16+time*.00025)%1,y=yAt(t),w=half(t);g.fillStyle=i%2?'#fff':'#ff4141';g.fillRect(W/2-w-5,y,5+t*8,12+t*22);g.fillRect(W/2+w,y,5+t*8,12+t*22)}for(let i=0;i<10;i++){let t=(i/10+time*.0005)%1;g.fillStyle='#fff';g.fillRect(W/2-2,yAt(t),4+t*4,12+t*17)}}else{g.fillStyle=mode==='boat'?'#087eb5':'#76b7ed';g.beginPath();g.moveTo(W/2-W*.1,h);g.lineTo(W/2+W*.1,h);g.lineTo(W*.98,H);g.lineTo(W*.02,H);g.fill();for(let i=0;i<18;i++){let t=(i/18+time*.00032)%1,y=yAt(t),w=half(t);g.strokeStyle=mode==='boat'?'#b9f5ff':'#eaf8ff';g.lineWidth=1+t*4;g.beginPath();g.moveTo(W/2-w,y);g.lineTo(W/2+w,y);g.stroke()}}}
-function vehicle(){let y=H*.79,x=W/2+px*half(.8),emoji=mode==='boat'?'🚤':mode==='plane'?'✈️':['🏎️','🚙','🚕'][car];g.save();g.translate(x,y);g.font=Math.min(86,Math.max(52,W*.15))+'px sans-serif';g.textAlign='center';g.shadowColor='#00152c';g.shadowBlur=18;g.fillText(emoji,0,18);g.restore()}
-function draw(){g.clearRect(0,0,W,H);background();course();items.forEach(o=>{let t=1-o.z,y=yAt(t),x=W/2+o.lane*half(t);g.textAlign='center';g.font=(24+t*38)+'px sans-serif';g.fillText(o.type==='star'?'⭐':o.type==='boost'?'⚡':mode==='boat'?'🪨':mode==='plane'?'☁️':['🚧','🛞','🪨'][o.kind],x,y)});vehicle()}
-function spawn(){let r=Math.random();items.push({z:0,lane:(Math.floor(Math.random()*3)-1)*.58,type:r<.18?'star':r<.25?'boost':'obs',kind:Math.floor(Math.random()*3)})}
-function update(dt){if(!playing)return;time+=dt;let mult=boost>0?1.8:1;boost=Math.max(0,boost-dt);speed=Math.min(mode==='plane'?520:mode==='boat'?380:340,speed+dt*.009);dist=Math.max(0,dist-speed*dt/1000*.2);if(Math.random()<dt*.00085)spawn();items.forEach(o=>o.z+=dt*(.00017+speed*.00000055)*mult);items=items.filter(o=>o.z<1.1);items.forEach(o=>{if(o.hit||o.z<.79||o.z>.94)return;if(Math.abs(o.lane-px)<.34){o.hit=true;if(o.type==='star'){stars++;$('stars').textContent=stars;speed+=24}else if(o.type==='boost')boost=2200;else speed=Math.max(65,speed-55)}});px+=(target-px)*Math.min(1,dt*.009);$('speed').textContent=Math.round(speed);$('dist').textContent=Math.ceil(dist);$('rank').textContent=1+(Math.floor(time/8000)%2);if(dist<=0)finish()}
-function loop(t){let dt=Math.min(40,t-last||16);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
-let down=false;function move(e){target=Math.max(-.83,Math.min(.83,((e.clientX/W)-.5)*2))}c.addEventListener('pointerdown',e=>{down=true;c.setPointerCapture(e.pointerId);move(e)});c.addEventListener('pointermove',e=>{if(down)move(e)});c.addEventListener('pointerup',()=>down=false);c.addEventListener('pointercancel',()=>down=false);
-function beep(f){if(muted)return;try{audio=audio||new AudioContext();let o=audio.createOscillator(),a=audio.createGain();o.frequency.value=f;a.gain.value=.06;o.connect(a);a.connect(audio.destination);o.start();o.stop(audio.currentTime+.12)}catch(e){}}
-$('sound').onclick=()=>{muted=!muted;$('sound').textContent=muted?'🔇':'🔊'};$('boost').onclick=()=>{boost=3000;speed+=65;beep(760)};
-function begin(){dist=1200;speed=mode==='plane'?250:mode==='boat'?190:150;stars=0;boost=0;px=target=0;items=[];time=0;last=0;playing=true;$('overlay').style.display='none';$('hud').style.display='flex';$('boost').style.display='block';$('stars').textContent='0';beep(520)}
-function finish(){playing=false;$('boost').style.display='none';$('hud').style.display='none';$('overlay').style.display='flex';$('panel').innerHTML='<h1>🏆 ゴール！</h1><p style="font-size:23px">⭐ '+stars+' 個ゲット！</p><p>タイム：'+(time/1000).toFixed(1)+' 秒</p><button class="main" id="again">もう一回あそぶ！</button><p class="sub">乗り物を変えてチャレンジしよう！</p>';$('again').onclick=()=>location.reload();beep(980)}
-$('start').onclick=begin;
-})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="ja" data-title-en="Super Fast Car Race!">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>めっちゃ速いカーレース</title>
+    <style>/* Tailwind生成CSS（CDN依存をなくすためインライン化） */
+*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.fixed{position:fixed}.relative{position:relative}.inset-0{inset:0px}.bottom-3{bottom:0.75rem}.left-2{left:0.5rem}.left-3{left:0.75rem}.right-2{right:0.5rem}.right-3{right:0.75rem}.top-2{top:0.5rem}.z-10{z-index:10}.z-20{z-index:20}.z-30{z-index:30}.col-span-2{grid-column:span 2 / span 2}.my-0\.5{margin-top:0.125rem;margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-2{margin-bottom:0.5rem}.mb-3{margin-bottom:0.75rem}.mb-4{margin-bottom:1rem}.mb-5{margin-bottom:1.25rem}.ml-1{margin-left:0.25rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-4{margin-top:1rem}.block{display:block}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-2\.5{height:0.625rem}.h-20{height:5rem}.h-24{height:6rem}.h-4{height:1rem}.h-full{height:100%}.h-screen{height:100vh}.w-20{width:5rem}.w-32{width:8rem}.w-4{width:1rem}.w-4\/5{width:80%}.w-8{width:2rem}.w-full{width:100%}.w-screen{width:100vw}.max-w-2xl{max-width:42rem}.max-w-md{max-width:28rem}.cursor-pointer{cursor:pointer}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-3{gap:0.75rem}.overflow-hidden{overflow:hidden}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-4{border-width:4px}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77 / var(--tw-border-opacity, 1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254 / var(--tw-border-opacity, 1))}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238 / var(--tw-border-opacity, 1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208 / var(--tw-border-opacity, 1))}.border-emerald-400{--tw-border-opacity:1;border-color:rgb(52 211 153 / var(--tw-border-opacity, 1))}.border-pink-400{--tw-border-opacity:1;border-color:rgb(244 114 182 / var(--tw-border-opacity, 1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255 / var(--tw-border-opacity, 1))}.border-red-200{--tw-border-opacity:1;border-color:rgb(254 202 202 / var(--tw-border-opacity, 1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253 / var(--tw-border-opacity, 1))}.border-sky-300{--tw-border-opacity:1;border-color:rgb(125 211 252 / var(--tw-border-opacity, 1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225 / var(--tw-border-opacity, 1))}.border-white{--tw-border-opacity:1;border-color:rgb(255 255 255 / var(--tw-border-opacity, 1))}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/30{border-color:rgb(255 255 255 / 0.3)}.border-white\/40{border-color:rgb(255 255 255 / 0.4)}.border-yellow-100{--tw-border-opacity:1;border-color:rgb(254 249 195 / var(--tw-border-opacity, 1))}.border-yellow-300{--tw-border-opacity:1;border-color:rgb(253 224 71 / var(--tw-border-opacity, 1))}.border-yellow-400{--tw-border-opacity:1;border-color:rgb(250 204 21 / var(--tw-border-opacity, 1))}.bg-black\/35{background-color:rgb(0 0 0 / 0.35)}.bg-black\/45{background-color:rgb(0 0 0 / 0.45)}.bg-black\/50{background-color:rgb(0 0 0 / 0.5)}.bg-blue-500{--tw-bg-opacity:1;background-color:rgb(59 130 246 / var(--tw-bg-opacity, 1))}.bg-purple-500{--tw-bg-opacity:1;background-color:rgb(168 85 247 / var(--tw-bg-opacity, 1))}.bg-red-500{--tw-bg-opacity:1;background-color:rgb(239 68 68 / var(--tw-bg-opacity, 1))}.bg-sky-900{--tw-bg-opacity:1;background-color:rgb(12 74 110 / var(--tw-bg-opacity, 1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249 / var(--tw-bg-opacity, 1))}.bg-slate-900\/75{background-color:rgb(15 23 42 / 0.75)}.bg-slate-900\/85{background-color:rgb(15 23 42 / 0.85)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-yellow-300{--tw-bg-opacity:1;background-color:rgb(253 224 71 / var(--tw-bg-opacity, 1))}.bg-yellow-400{--tw-bg-opacity:1;background-color:rgb(250 204 21 / var(--tw-bg-opacity, 1))}.bg-yellow-400\/25{background-color:rgb(250 204 21 / 0.25)}.bg-gradient-to-b{background-image:linear-gradient(to bottom, var(--tw-gradient-stops))}.from-emerald-400{--tw-gradient-from:#34d399 var(--tw-gradient-from-position);--tw-gradient-to:rgb(52 211 153 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-purple-700\/95{--tw-gradient-from:rgb(126 34 206 / 0.95) var(--tw-gradient-from-position);--tw-gradient-to:rgb(126 34 206 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-sky-400{--tw-gradient-from:#38bdf8 var(--tw-gradient-from-position);--tw-gradient-to:rgb(56 189 248 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.to-blue-600{--tw-gradient-to:#2563eb var(--tw-gradient-to-position)}.to-emerald-600{--tw-gradient-to:#059669 var(--tw-gradient-to-position)}.to-slate-900\/95{--tw-gradient-to:rgb(15 23 42 / 0.95) var(--tw-gradient-to-position)}.p-1\.5{padding:0.375rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-5{padding:1.25rem}.px-12{padding-left:3rem;padding-right:3rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-8{padding-left:2rem;padding-right:2rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-5{padding-top:1.25rem;padding-bottom:1.25rem}.text-left{text-align:left}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-5xl{font-size:3rem;line-height:1}.text-8xl{font-size:6rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-none{line-height:1}.leading-tight{line-height:1.25}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-blue-100{--tw-text-opacity:1;color:rgb(219 234 254 / var(--tw-text-opacity, 1))}.text-cyan-100{--tw-text-opacity:1;color:rgb(207 250 254 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-emerald-200{--tw-text-opacity:1;color:rgb(167 243 208 / var(--tw-text-opacity, 1))}.text-pink-200{--tw-text-opacity:1;color:rgb(251 207 232 / var(--tw-text-opacity, 1))}.text-purple-100{--tw-text-opacity:1;color:rgb(243 232 255 / var(--tw-text-opacity, 1))}.text-purple-200{--tw-text-opacity:1;color:rgb(233 213 255 / var(--tw-text-opacity, 1))}.text-red-100{--tw-text-opacity:1;color:rgb(254 226 226 / var(--tw-text-opacity, 1))}.text-sky-100{--tw-text-opacity:1;color:rgb(224 242 254 / var(--tw-text-opacity, 1))}.text-sky-200{--tw-text-opacity:1;color:rgb(186 230 253 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105 / var(--tw-text-opacity, 1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-yellow-200{--tw-text-opacity:1;color:rgb(254 240 138 / var(--tw-text-opacity, 1))}.text-yellow-300{--tw-text-opacity:1;color:rgb(253 224 71 / var(--tw-text-opacity, 1))}.text-yellow-900{--tw-text-opacity:1;color:rgb(113 63 18 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.opacity-80{opacity:0.8}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgb(0 0 0 / 0.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.drop-shadow-\[0_4px_0_rgba\(0\2c 0\2c 0\2c 0\.6\)\]{--tw-drop-shadow:drop-shadow(0 4px 0 rgba(0,0,0,0.6));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow-\[0_8px_0_rgba\(0\2c 0\2c 0\2c 0\.85\)\]{--tw-drop-shadow:drop-shadow(0 8px 0 rgba(0,0,0,0.85));filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-75{transition-duration:75ms}@media (min-width: 640px){.sm\:bottom-5{bottom:1.25rem}.sm\:left-4{left:1rem}.sm\:left-6{left:1.5rem}.sm\:right-4{right:1rem}.sm\:right-6{right:1.5rem}.sm\:top-4{top:1rem}.sm\:col-span-1{grid-column:span 1 / span 1}.sm\:h-24{height:6rem}.sm\:h-28{height:7rem}.sm\:w-24{width:6rem}.sm\:w-44{width:11rem}.sm\:w-auto{width:auto}.sm\:grid-cols-5{grid-template-columns:repeat(5, minmax(0, 1fr))}.sm\:p-8{padding:2rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:py-2{padding-top:0.5rem;padding-bottom:0.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-3xl{font-size:1.875rem;line-height:2.25rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-9xl{font-size:8rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-sm{font-size:0.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}.sm\:text-xs{font-size:0.75rem;line-height:1rem}}@media (min-width: 768px){.md\:flex{display:flex}}
+</style>
+    <style>
+        body {
+            font-family: 'Hiragino Maru Gothic ProN','Hiragino Sans',system-ui,sans-serif;
+            background: #0f172a;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        #game-canvas {
+            position: fixed;
+            inset: 0;
+            display: block;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            touch-action: none;
+        }
+        #start-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: linear-gradient(135deg, #0ea5e9 0%, #1e3a8a 50%, #312e81 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            text-align: center;
+        }
+        #goal-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(15, 23, 42, 0.88);
+            backdrop-filter: blur(6px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            text-align: center;
+        }
+        .arcade-btn {
+            transition: transform 0.08s ease, box-shadow 0.08s ease;
+            box-shadow: 0 7px 0 rgba(0, 0, 0, 0.38), 0 0 18px rgba(255, 255, 255, 0.25);
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+        }
+        .arcade-btn:active, .arcade-btn.pressed {
+            transform: translateY(6px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.38);
+        }
+        .boost-btn {
+            background: linear-gradient(135deg, #ff3366 0%, #ff9900 100%);
+            border: 4px solid #fde047;
+            box-shadow: 0 6px 0 #b91c1c, 0 0 24px rgba(255, 102, 0, 0.85);
+            animation: pulse-boost 0.9s infinite alternate;
+        }
+        @keyframes pulse-boost {
+            from { filter: brightness(1); transform: scale(1); }
+            to { filter: brightness(1.18); transform: scale(1.04); }
+        }
+        .car-select-card {
+            transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+        }
+        .car-select-card.selected {
+            border-color: #fde047 !important;
+            box-shadow: 0 0 24px rgba(253, 224, 71, 0.9);
+            transform: scale(1.07);
+        }
+            .rl-read{position:fixed!important;left:12px;bottom:76px;z-index:10000;width:52px!important;height:52px!important;margin:0!important}
+        .rl-lang{bottom:122px!important;z-index:10000!important}
+        @media (max-width:640px){
+            #start-screen{padding:.5rem}
+            #start-screen>div{padding:12px 14px}
+            #start-screen h1{font-size:27px;margin-bottom:4px}
+            #start-screen p{margin-bottom:8px}
+            #car-selector{gap:8px;margin-bottom:10px}
+            .car-select-card{padding:6px}
+            #start-btn{font-size:30px;padding:10px 28px}
+        }
+    </style>
+</head>
+<body class="h-screen w-screen relative overflow-hidden bg-sky-900">
+<main data-say-ja="めっちゃ、はやい、カーレースだよ。すきな、くるまを、えらんで、スタートを、おしてね。ゆび、いっぽんで、くるまを、うごかして、しょうがいぶつを、よけよう。ほしを、あつめると、はやくなるよ。いちばんを、めざそう。" data-say-en="This is the super fast car race. Pick your favorite car and tap Start. Move the car with one finger and dodge the obstacles. Stars make you faster. Aim for first place!">
+
+    <!-- 3Dゲームキャンバス（スタート・ゴール時は pointer-events: none） -->
+    <canvas id="game-canvas" style="pointer-events: none;"></canvas>
+
+    <!-- 上部HUD（正確な順位・スピード・スター・ゴールまでの距離・おと・ミニマップ） -->
+    <div id="hud" class="fixed top-2 left-2 right-2 sm:top-4 sm:left-4 sm:right-4 flex items-start justify-between pointer-events-none z-20 hidden">
+        <div class="flex flex-wrap gap-2">
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-yellow-400 rounded-2xl px-3 py-1.5 sm:px-5 sm:py-2 shadow-lg flex items-baseline gap-1">
+                <span id="hud-rank" class="text-3xl sm:text-5xl font-black text-yellow-300 leading-none">1</span>
+                <span class="text-sm sm:text-xl font-black text-white">い</span>
+                <span class="text-xs sm:text-sm font-bold text-slate-300 ml-1">/ 5だい</span>
+            </div>
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-cyan-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg flex items-baseline gap-1">
+                <span id="hud-speed" class="text-2xl sm:text-4xl font-black text-cyan-300 tabular-nums leading-none">0</span>
+                <span class="text-xs sm:text-sm font-bold text-cyan-100">km/h</span>
+            </div>
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-amber-300 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg flex items-center gap-1.5">
+                <span class="text-xl sm:text-2xl">⭐</span>
+                <span id="hud-stars" class="text-xl sm:text-3xl font-black text-amber-300 tabular-nums leading-none">0</span>
+            </div>
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-pink-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg flex flex-col justify-center">
+                <span class="text-[10px] sm:text-xs text-pink-200 font-bold leading-none">ゴールまで</span>
+                <span id="hud-dist" class="text-lg sm:text-2xl font-black text-white tabular-nums leading-tight">1000m</span>
+            </div>
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-emerald-400 rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 shadow-lg hidden md:flex flex-col justify-center">
+                <span class="text-[10px] text-emerald-200 font-bold leading-none">コース</span>
+                <span class="text-sm font-black text-white leading-tight">まっすぐ7・カーブ57</span>
+            </div>
+        </div>
+        <div class="flex flex-col items-end gap-2">
+            <button id="sound-btn" type="button" onclick="if(window.toggleSound) window.toggleSound();" class="pointer-events-auto bg-slate-900/85 backdrop-blur-sm border-2 border-white/40 text-white text-xs sm:text-sm font-black px-3 py-1.5 rounded-full shadow-lg cursor-pointer">
+                🔊 おと: ON
+            </button>
+            <div class="bg-slate-900/85 backdrop-blur-sm border-2 border-white/30 rounded-2xl p-1.5 shadow-lg">
+                <canvas id="minimap-canvas" width="96" height="96" class="w-20 h-20 sm:w-24 sm:h-24 block"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- スタート画面 -->
+    <div id="start-screen">
+        <div class="bg-slate-900/90 border-4 border-sky-300 rounded-3xl p-5 sm:p-8 shadow-2xl max-w-2xl w-full">
+            <h1 data-en="Super Fast Car Race!" class="text-3xl sm:text-5xl font-black text-yellow-300 mb-2 drop-shadow-[0_4px_0_rgba(0,0,0,0.6)]">
+                めっちゃ速いカーレース！
+            </h1>
+            <p data-en="Pick your favorite car! Dodge the obstacles and aim for 1st place!" class="text-sm sm:text-base text-sky-100 font-bold mb-4">
+                すきな くるま を えらんでね！しょうがいぶつ を よけて 1い を めざそう！
+            </p>
+
+            <!-- 5色マシン選択 -->
+            <div id="car-selector" class="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-5">
+                <button data-car="red" type="button" onclick="if(window.selectCar) window.selectCar('red');" class="car-select-card selected bg-red-500 border-4 border-red-200 rounded-2xl p-3 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1">🏎️</span>
+                    <span class="text-lg sm:text-xl font-black text-white" data-en="Red">あか</span>
+                    <span class="text-[11px] font-bold text-red-100" data-en="Balanced">バランス</span>
+                </button>
+                <button data-car="blue" type="button" onclick="if(window.selectCar) window.selectCar('blue');" class="car-select-card bg-blue-500 border-4 border-blue-200 rounded-2xl p-3 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1">🚙</span>
+                    <span class="text-lg sm:text-xl font-black text-white" data-en="Blue">あお</span>
+                    <span class="text-[11px] font-bold text-blue-100" data-en="Fast">はやい</span>
+                </button>
+                <button data-car="white" type="button" onclick="if(window.selectCar) window.selectCar('white');" class="car-select-card bg-slate-100 border-4 border-slate-300 rounded-2xl p-3 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1">🚗</span>
+                    <span class="text-lg sm:text-xl font-black text-slate-900" data-en="White">しろ</span>
+                    <span class="text-[11px] font-bold text-slate-600" data-en="Speedy start">かそく</span>
+                </button>
+                <button data-car="purple" type="button" onclick="if(window.selectCar) window.selectCar('purple');" class="car-select-card bg-purple-500 border-4 border-purple-200 rounded-2xl p-3 flex flex-col items-center cursor-pointer">
+                    <span class="text-3xl sm:text-4xl mb-1">🚘</span>
+                    <span class="text-lg sm:text-xl font-black text-white" data-en="Purple">むらさき</span>
+                    <span class="text-[11px] font-bold text-purple-100" data-en="Good at curves">カーブ</span>
+                </button>
+                <button data-car="yellow" type="button" onclick="if(window.selectCar) window.selectCar('yellow');" class="car-select-card bg-yellow-400 border-4 border-yellow-100 rounded-2xl p-3 flex flex-col items-center cursor-pointer col-span-2 sm:col-span-1">
+                    <span class="text-3xl sm:text-4xl mb-1">🚕</span>
+                    <span class="text-lg sm:text-xl font-black text-slate-900" data-en="Yellow">きいろ</span>
+                    <span class="text-[11px] font-bold text-yellow-900" data-en="Full of energy">げんき</span>
+                </button>
+            </div>
+
+            <!-- 唯一の大きなスタートボタン -->
+            <button id="start-btn" type="button" onclick="if(window.startGame) window.startGame();" class="arcade-btn bg-gradient-to-b from-emerald-400 to-emerald-600 border-4 border-emerald-200 text-white text-4xl sm:text-5xl font-black px-12 py-5 rounded-full cursor-pointer w-full sm:w-auto" data-en="Start!">
+                スタート！
+            </button>
+
+            <p class="mt-4 text-xs sm:text-sm text-sky-200 font-bold" data-en="Ichiyu made this game by talking to AI (with Mama's account). Made on December 21, 2026.">一遊がAIに話しかけて作ったよ（ママのアカウントで）・できた日：2026年12月21日</p>
+            <p class="mt-2"><a href="../index.html" data-en="← Back home" class="text-yellow-200 font-black underline">← ホームにもどる</a></p>
+            <div class="mt-4 flex flex-wrap justify-center gap-3 text-xs sm:text-sm text-sky-100 font-bold">
+                <span data-en="👆 One finger: forward, back, right, left">👆 ゆび1ぽん：まえ・うしろ・みぎ・ひだり</span>
+                <span data-en="🚧 Dodge cones, tires, rocks and puddles!">🚧 コーン・タイヤ・いわ・みずたまり は よけてね！</span>
+                <span data-en="⚡ Dash pads and ⭐ stars make you faster!">⚡ ダッシュ・⭐ スター で かそく！</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- カウントダウン -->
+    <div id="countdown-overlay" class="fixed inset-0 hidden items-center justify-center pointer-events-none" style="z-index: 9000;">
+        <div id="countdown-text" class="text-8xl sm:text-9xl font-black text-yellow-300 drop-shadow-[0_8px_0_rgba(0,0,0,0.85)]">3</div>
+    </div>
+
+    <!-- ゴール画面（正確な順位と5台すべての結果を表示） -->
+    <div id="goal-screen">
+        <div class="bg-gradient-to-b from-purple-700/95 to-slate-900/95 border-4 border-yellow-300 rounded-3xl p-5 sm:p-8 shadow-2xl max-w-md w-full">
+            <div class="text-5xl mb-1">🏁🏆</div>
+            <h2 data-en="Goal!" class="text-3xl sm:text-4xl font-black text-yellow-300 mb-2">ゴール！</h2>
+            <div class="bg-black/45 rounded-2xl p-3 mb-3 border-2 border-white/20">
+                <div data-en="Your place" class="text-xs text-purple-200 font-bold">あなたの じゅんい</div>
+                <div id="goal-rank" class="text-5xl font-black text-white my-0.5">1い！</div>
+                <div id="goal-time" class="text-lg font-black text-cyan-300">タイム: 00.00びょう</div>
+            </div>
+            <!-- 5台すべての順位リスト -->
+            <div id="goal-standings" class="bg-black/35 rounded-2xl p-2.5 mb-5 border border-white/15 flex flex-col gap-1.5 text-left"></div>
+            <button id="retry-btn" type="button" onclick="if(window.restartGame) window.restartGame();" class="arcade-btn bg-gradient-to-b from-sky-400 to-blue-600 border-4 border-sky-200 text-white text-3xl font-black px-8 py-4 rounded-full w-full cursor-pointer" data-en="Play again!">
+                もう一回あそぶ！
+            </button>
+        </div>
+    </div>
+
+    <!-- プレイ中の操作UI（ガイド＋ブーストゲージ付きボタン） -->
+    <div id="touch-controls" class="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-6 sm:right-6 flex items-end justify-between pointer-events-none z-30 hidden">
+        <div class="bg-slate-900/75 backdrop-blur-sm border-2 border-white/40 rounded-2xl px-3 py-2 text-white text-xs sm:text-sm font-black shadow-lg">
+            👆 ゆび1ぽんで よけてね！
+        </div>
+        <button id="btn-boost" type="button" class="arcade-btn boost-btn text-white rounded-3xl w-32 h-24 sm:w-44 sm:h-28 text-xl sm:text-2xl font-black flex flex-col items-center justify-center leading-tight cursor-pointer pointer-events-auto relative overflow-hidden">
+            <span class="text-3xl relative z-10">🔥</span>
+            <span data-en="Boost!" class="relative z-10">ブースト！</span>
+            <div class="w-4/5 h-2.5 bg-black/50 rounded-full overflow-hidden mt-1 relative z-10 border border-white/40">
+                <div id="boost-bar" class="h-full bg-yellow-300 transition-all duration-75" style="width: 100%;"></div>
+            </div>
+        </button>
+    </div>
+
+    <script>
+        // === グローバル関数を最初に宣言 ===
+        window.startGame = null;
+        window.restartGame = null;
+        window.selectCar = null;
+        window.toggleSound = null;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            // === DOM要素の取得 ===
+            const canvas = document.getElementById('game-canvas');
+            const ctx = canvas.getContext('2d');
+            const miniCanvas = document.getElementById('minimap-canvas');
+            const miniCtx = miniCanvas.getContext('2d');
+
+            const hud = document.getElementById('hud');
+            const hudRank = document.getElementById('hud-rank');
+            const hudSpeed = document.getElementById('hud-speed');
+            const hudStars = document.getElementById('hud-stars');
+            const hudDist = document.getElementById('hud-dist');
+            const startScreen = document.getElementById('start-screen');
+            const goalScreen = document.getElementById('goal-screen');
+            const goalRank = document.getElementById('goal-rank');
+            const goalTime = document.getElementById('goal-time');
+            const goalStandings = document.getElementById('goal-standings');
+            const countdownOverlay = document.getElementById('countdown-overlay');
+            const countdownText = document.getElementById('countdown-text');
+            const touchControls = document.getElementById('touch-controls');
+            const boostBar = document.getElementById('boost-bar');
+            const soundBtn = document.getElementById('sound-btn');
+            const startBtn = document.getElementById('start-btn');
+            const retryBtn = document.getElementById('retry-btn');
+            const boostBtn = document.getElementById('btn-boost');
+
+            // === 5台の車データ（1台1色） ===
+            const CAR_DEFS = {
+                red:    { id: 'red',    name: 'あか',     body: '#ef4444', dark: '#991b1b', light: '#fca5a5', roof: '#ffffff', baseSpeed: 10300 },
+                blue:   { id: 'blue',   name: 'あお',     body: '#3b82f6', dark: '#1e3a8a', light: '#93c5fd', roof: '#e0f2fe', baseSpeed: 10600 },
+                white:  { id: 'white',  name: 'しろ',     body: '#f8fafc', dark: '#94a3b8', light: '#ffffff', roof: '#334155', baseSpeed: 10400 },
+                purple: { id: 'purple', name: 'むらさき', body: '#a855f7', dark: '#581c87', light: '#d8b4fe', roof: '#fde047', baseSpeed: 10150 },
+                yellow: { id: 'yellow', name: 'きいろ',   body: '#eab308', dark: '#854d0e', light: '#fef08a', roof: '#ffffff', baseSpeed: 10500 }
+            };
+
+            let selectedCarId = 'red';
+
+            // === サウンド（Web Audio API） ===
+            let audioCtx = null;
+            let soundOn = true;
+
+            function ensureAudio() {
+                try {
+                    if (!audioCtx) {
+                        const AC = window.AudioContext || window.webkitAudioContext;
+                        if (AC) audioCtx = new AC();
+                    }
+                    if (audioCtx && audioCtx.state === 'suspended') {
+                        audioCtx.resume();
+                    }
+                } catch (err) {}
+            }
+
+            function playBeep(freq, dur, type, vol) {
+                if (!soundOn || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = type || 'sine';
+                    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + (dur || 0.12));
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + (dur || 0.12));
+                } catch (err) {}
+            }
+
+            function playHitSound() {
+                if (!soundOn || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(160, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(65, audioCtx.currentTime + 0.18);
+                    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.2);
+                } catch (err) {}
+            }
+
+            function playStarSound() {
+                if (!soundOn || !audioCtx) return;
+                playBeep(880, 0.09, 'triangle', 0.13);
+                setTimeout(function () { playBeep(1174, 0.14, 'triangle', 0.13); }, 60);
+            }
+
+            function playBoostSound() {
+                if (!soundOn || !audioCtx) return;
+                try {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(180, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(520, audioCtx.currentTime + 0.22);
+                    gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.24);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.24);
+                } catch (err) {}
+            }
+
+            function playFanfare() {
+                if (!soundOn || !audioCtx) return;
+                [523, 659, 784, 1046].forEach(function (f, idx) {
+                    setTimeout(function () {
+                        playBeep(f, 0.28, 'triangle', 0.16);
+                    }, idx * 120);
+                });
+            }
+
+            // === 疑似3Dロードエンジン設定 ===
+            const ROAD_WIDTH = 2000;
+            const SEGMENT_LENGTH = 200;
+            const RUMBLE_LENGTH = 3;
+            const DRAW_DISTANCE = 200;
+            const CAMERA_HEIGHT = 1050;
+            const CAMERA_DEPTH = 0.84;
+            const MAX_SPEED = 14000;
+            const BOOST_SPEED = 22500;
+
+            let segments = [];
+            let minimapPoints = [];
+            let spinnerSegIndex = 0;
+
+            function addSegment(curve, y) {
+                const n = segments.length;
+                const lastY = n > 0 ? segments[n - 1].p2.world.y : 0;
+                segments.push({
+                    index: n,
+                    p1: { world: { y: lastY, z: n * SEGMENT_LENGTH }, camera: {}, screen: {} },
+                    p2: { world: { y: y,     z: (n + 1) * SEGMENT_LENGTH }, camera: {}, screen: {} },
+                    curve: curve,
+                    props: [],
+                    obstacles: [], // cone, tire, rock, puddle, boost, star
+                    color: Math.floor(n / RUMBLE_LENGTH) % 2
+                        ? { road: '#475569', grass: '#16a34a', rumble: '#ef4444', lane: '#ffffff' }
+                        : { road: '#334155', grass: '#15803d', rumble: '#ffffff', lane: '#334155' }
+                });
+            }
+
+            function addRoad(enter, hold, leave, curve, hill) {
+                const startY = segments.length > 0 ? segments[segments.length - 1].p2.world.y : 0;
+                const endY = startY + (hill * SEGMENT_LENGTH);
+                const total = Math.max(1, enter + hold + leave);
+                for (let n = 0; n < enter; n++) {
+                    addSegment(curve * Math.pow(n / enter, 2), startY + (endY - startY) * (0.5 - 0.5 * Math.cos(Math.PI * (n / total))));
+                }
+                for (let n = 0; n < hold; n++) {
+                    addSegment(curve, startY + (endY - startY) * (0.5 - 0.5 * Math.cos(Math.PI * ((enter + n) / total))));
+                }
+                for (let n = 0; n < leave; n++) {
+                    addSegment(curve * (1 - Math.pow(n / leave, 2)), startY + (endY - startY) * (0.5 - 0.5 * Math.cos(Math.PI * ((enter + hold + n) / total))));
+                }
+            }
+
+            // 7本のストレート ＋ 57個のカーブ ＋ 丘 ＋ 回転スピナーゲート ＋ 障害物・アイテム
+            function buildTrack() {
+                segments = [];
+                const totalSections = 64;
+                const straightPositions = new Set([0, 9, 18, 27, 36, 45, 63]); // ちょうど7本
+
+                for (let s = 0; s < totalSections; s++) {
+                    if (straightPositions.has(s)) {
+                        const len = (s === 0 || s === 63) ? 40 : 28;
+                        addRoad(0, len, 0, 0, 0);
+                    } else {
+                        const dir = (s % 2 === 0) ? 1 : -1;
+                        const mag = 1.45 + ((s * 7) % 10) * 0.14;
+                        const hill = ((s % 5) === 0) ? 7 : ((s % 5) === 2 ? -7 : 0);
+                        addRoad(8, 16, 8, dir * mag, hill);
+                    }
+                    if (s === 27) {
+                        spinnerSegIndex = segments.length - 14;
+                    }
+                }
+
+                // コース脇のオブジェクト（木・ランプ・アーチ）
+                for (let i = 0; i < segments.length; i++) {
+                    if (i % 10 === 0) {
+                        segments[i].props.push({ type: 'tree', offset: -1.48 - Math.random() * 0.6 });
+                        segments[i].props.push({ type: 'tree', offset: 1.48 + Math.random() * 0.6 });
+                    } else if (i % 10 === 5) {
+                        segments[i].props.push({ type: 'lamp', offset: -1.18 });
+                        segments[i].props.push({ type: 'lamp', offset: 1.18 });
+                    }
+                }
+                segments[4].props.push({ type: 'arch', text: 'START', offset: 0 });
+                segments[segments.length - 20].props.push({ type: 'arch', text: 'GOAL!', offset: 0 });
+
+                // === 道路上の障害物＆ダッシュボード＆スターをたっぷり配置 ===
+                const goalIdx = segments.length - 26;
+                const obsTypes = ['cone', 'tire', 'rock', 'puddle'];
+                for (let i = 26; i < goalIdx; i += 14) {
+                    if (Math.abs(i - spinnerSegIndex) < 10) continue;
+                    const lanes = [-0.62, 0, 0.62];
+
+                    // ランダムな障害物を1〜2個配置（必ず通れるレーンを残す）
+                    const obsLaneIdx = Math.floor(Math.random() * lanes.length);
+                    const type = obsTypes[Math.floor(Math.random() * obsTypes.length)];
+                    segments[i].obstacles.push({
+                        type: type,
+                        offset: lanes[obsLaneIdx],
+                        hit: false,
+                        collected: false
+                    });
+
+                    // 50%の確率でもう1つ障害物 or アイテムを別のレーンに配置
+                    if (Math.random() < 0.55) {
+                        const otherIdx = (obsLaneIdx + 1) % 3;
+                        if (Math.random() < 0.45) {
+                            segments[i].obstacles.push({
+                                type: 'cone',
+                                offset: lanes[otherIdx],
+                                hit: false,
+                                collected: false
+                            });
+                        } else {
+                            segments[i].obstacles.push({
+                                type: 'star',
+                                offset: lanes[otherIdx],
+                                hit: false,
+                                collected: false
+                            });
+                        }
+                    }
+
+                    // ダッシュボード（加速パッド）
+                    if ((i % 42) === 12) {
+                        const boostLane = lanes[(obsLaneIdx + 2) % 3];
+                        segments[i + 5].obstacles.push({
+                            type: 'boost',
+                            offset: boostLane,
+                            hit: false,
+                            collected: false
+                        });
+                    }
+
+                    // スター（コイン）を途中に並べる
+                    if ((i % 28) === 26) {
+                        const starLane = lanes[(obsLaneIdx + 1) % 3];
+                        segments[i + 6].obstacles.push({
+                            type: 'star',
+                            offset: starLane,
+                            hit: false,
+                            collected: false
+                        });
+                    }
+                }
+
+                // ミニマップ座標計算
+                minimapPoints = [];
+                let mx = 0, my = 0, ma = -Math.PI / 2;
+                let minX = 0, maxX = 0, minY = 0, maxY = 0;
+                for (let i = 0; i < segments.length; i += 8) {
+                    const seg = segments[i];
+                    ma += seg.curve * 0.015;
+                    mx += Math.cos(ma) * 1.6;
+                    my += Math.sin(ma) * 1.6;
+                    minimapPoints.push({ x: mx, y: my, index: i });
+                    if (mx < minX) minX = mx;
+                    if (mx > maxX) maxX = mx;
+                    if (my < minY) minY = my;
+                    if (my > maxY) maxY = my;
+                }
+                const span = Math.max(maxX - minX, maxY - minY) || 1;
+                minimapPoints.forEach(function (p) {
+                    p.nx = 0.12 + ((p.x - minX) / span) * 0.76;
+                    p.ny = 0.12 + ((p.y - minY) / span) * 0.76;
+                });
+            }
+
+            // === ゲーム状態 ===
+            let gameState = 'START'; // START, COUNTDOWN, PLAYING, GOAL
+            let player = { id: 'red', x: 0, z: 400, speed: 0, boosting: false, padBoostTimer: 0, hitCooldown: 0, hitFlash: 0, shakeTimer: 0, stars: 0, boostEnergy: 100, isPlayer: true };
+            let rivals = [];
+            let spinnerAngle = 0;
+            let raceTime = 0;
+            let skyOffset = 0;
+            let boostSoundTimer = 0;
+            let lastTime = 0;
+            let isStarting = false;
+
+            const input = { left: false, right: false, up: false, down: false, boost: false };
+            const stick = { active: false, id: null, startX: 0, startY: 0, currX: 0, currY: 0, dx: 0, dy: 0 };
+
+            // === 5台の車初期化（スタートグリッドに並べて全員すぐ見える） ===
+            function initCars() {
+                const ids = ['red', 'blue', 'white', 'purple', 'yellow'];
+                const rivalIds = ids.filter(function (id) { return id !== selectedCarId; });
+                const startOffsets = [-0.66, -0.24, 0.24, 0.66];
+                const startZOffsets = [3, 6, 4, 8];
+
+                player = {
+                    id: selectedCarId,
+                    x: 0,
+                    z: 400,
+                    speed: 0,
+                    boosting: false,
+                    padBoostTimer: 0,
+                    hitCooldown: 0,
+                    hitFlash: 0,
+                    shakeTimer: 0,
+                    stars: 0,
+                    boostEnergy: 100,
+                    isPlayer: true
+                };
+
+                rivals = rivalIds.map(function (id, idx) {
+                    return {
+                        id: id,
+                        x: startOffsets[idx],
+                        targetX: startOffsets[idx],
+                        z: player.z + startZOffsets[idx] * SEGMENT_LENGTH,
+                        speed: 0,
+                        skill: 0.90 + Math.random() * 0.16, // 個別の実力差
+                        laneTimer: 0.8 + Math.random() * 1.4,
+                        padBoostTimer: 0,
+                        hitCooldown: 0,
+                        isPlayer: false
+                    };
+                });
+
+                // アイテム・障害物の状態をリセット
+                segments.forEach(function (seg) {
+                    seg.obstacles.forEach(function (ob) {
+                        ob.hit = false;
+                        ob.collected = false;
+                    });
+                });
+            }
+
+            function findSegment(z) {
+                const idx = Math.floor(z / SEGMENT_LENGTH);
+                return segments[Math.max(0, Math.min(segments.length - 1, idx))];
+            }
+
+            function project(p, cameraX, cameraY, cameraZ, width, height) {
+                p.camera.x = (p.world.x || 0) - cameraX;
+                p.camera.y = (p.world.y || 0) - cameraY;
+                p.camera.z = (p.world.z || 0) - cameraZ;
+                const scale = CAMERA_DEPTH / Math.max(1, p.camera.z);
+                p.screen.scale = scale;
+                p.screen.x = Math.round((width / 2) + (scale * p.camera.x * width / 2));
+                p.screen.y = Math.round((height / 2) - (scale * p.camera.y * height / 2));
+                p.screen.w = Math.round((scale * ROAD_WIDTH * width / 2));
+            }
+
+            function drawPolygon(c, x1, y1, x2, y2, x3, y3, x4, y4, color) {
+                c.fillStyle = color;
+                c.beginPath();
+                c.moveTo(x1, y1);
+                c.lineTo(x2, y2);
+                c.lineTo(x3, y3);
+                c.lineTo(x4, y4);
+                c.closePath();
+                c.fill();
+            }
+
+            // === 障害物＆アイテム描画 ===
+            function drawObstacle(c, ob, x, y, scale, roadW) {
+                const sz = Math.max(6, scale * 110);
+                c.save();
+                c.translate(x, y);
+
+                if (ob.type === 'cone') {
+                    // オレンジの三角コーン
+                    c.fillStyle = 'rgba(0,0,0,0.35)';
+                    c.beginPath();
+                    c.ellipse(0, 0, sz * 0.42, sz * 0.14, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = '#f97316';
+                    c.beginPath();
+                    c.moveTo(-sz * 0.34, 0);
+                    c.lineTo(sz * 0.34, 0);
+                    c.lineTo(0, -sz * 0.92);
+                    c.closePath();
+                    c.fill();
+                    c.fillStyle = '#ffffff';
+                    c.beginPath();
+                    c.moveTo(-sz * 0.21, -sz * 0.36);
+                    c.lineTo(sz * 0.21, -sz * 0.36);
+                    c.lineTo(sz * 0.14, -sz * 0.56);
+                    c.lineTo(-sz * 0.14, -sz * 0.56);
+                    c.closePath();
+                    c.fill();
+                } else if (ob.type === 'tire') {
+                    // タイヤバリア
+                    c.fillStyle = 'rgba(0,0,0,0.4)';
+                    c.beginPath();
+                    c.ellipse(0, 0, sz * 0.52, sz * 0.16, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = '#1e293b';
+                    c.fillRect(-sz * 0.42, -sz * 0.58, sz * 0.84, sz * 0.58);
+                    c.fillStyle = '#475569';
+                    c.beginPath();
+                    c.ellipse(0, -sz * 0.58, sz * 0.42, sz * 0.14, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.strokeStyle = '#ef4444';
+                    c.lineWidth = Math.max(2, sz * 0.08);
+                    c.beginPath();
+                    c.moveTo(-sz * 0.42, -sz * 0.3);
+                    c.lineTo(sz * 0.42, -sz * 0.3);
+                    c.stroke();
+                } else if (ob.type === 'rock') {
+                    // いわ
+                    c.fillStyle = 'rgba(0,0,0,0.4)';
+                    c.beginPath();
+                    c.ellipse(0, 0, sz * 0.52, sz * 0.16, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = '#64748b';
+                    c.beginPath();
+                    c.moveTo(-sz * 0.48, 0);
+                    c.lineTo(-sz * 0.36, -sz * 0.56);
+                    c.lineTo(sz * 0.06, -sz * 0.72);
+                    c.lineTo(sz * 0.42, -sz * 0.44);
+                    c.lineTo(sz * 0.48, 0);
+                    c.closePath();
+                    c.fill();
+                    c.fillStyle = '#94a3b8';
+                    c.beginPath();
+                    c.moveTo(-sz * 0.3, -sz * 0.5);
+                    c.lineTo(sz * 0.05, -sz * 0.65);
+                    c.lineTo(sz * 0.2, -sz * 0.3);
+                    c.lineTo(-sz * 0.15, -sz * 0.25);
+                    c.closePath();
+                    c.fill();
+                } else if (ob.type === 'puddle') {
+                    // みずたまり
+                    c.fillStyle = 'rgba(56, 189, 248, 0.8)';
+                    c.beginPath();
+                    c.ellipse(0, 0, sz * 0.75, sz * 0.22, 0, 0, Math.PI * 2);
+                    c.fill();
+                    c.strokeStyle = 'rgba(224, 242, 254, 0.9)';
+                    c.lineWidth = Math.max(1.5, sz * 0.05);
+                    c.stroke();
+                } else if (ob.type === 'boost') {
+                    // 光るダッシュボード
+                    const pw = Math.max(16, roadW * 0.42);
+                    const ph = Math.max(8, sz * 0.34);
+                    c.fillStyle = '#06b6d4';
+                    c.fillRect(-pw / 2, -ph, pw, ph);
+                    c.strokeStyle = '#fde047';
+                    c.lineWidth = Math.max(2, ph * 0.22);
+                    for (let k = -1; k <= 1; k++) {
+                        const oy = -ph * 0.5 + k * ph * 0.25;
+                        c.beginPath();
+                        c.moveTo(-pw * 0.32, oy + ph * 0.18);
+                        c.lineTo(0, oy - ph * 0.18);
+                        c.lineTo(pw * 0.32, oy + ph * 0.18);
+                        c.stroke();
+                    }
+                } else if (ob.type === 'star' && !ob.collected) {
+                    // くるくる浮かぶスター
+                    const bob = Math.sin(performance.now() * 0.008) * sz * 0.14;
+                    c.translate(0, -sz * 0.55 + bob);
+                    c.fillStyle = '#fde047';
+                    c.strokeStyle = '#ea580c';
+                    c.lineWidth = Math.max(1.5, sz * 0.07);
+                    c.beginPath();
+                    for (let p = 0; p < 10; p++) {
+                        const ang = (p * Math.PI) / 5 - Math.PI / 2;
+                        const rad = (p % 2 === 0) ? sz * 0.42 : sz * 0.19;
+                        const px = Math.cos(ang) * rad;
+                        const py = Math.sin(ang) * rad;
+                        if (p === 0) c.moveTo(px, py);
+                        else c.lineTo(px, py);
+                    }
+                    c.closePath();
+                    c.fill();
+                    c.stroke();
+                }
+
+                c.restore();
+            }
+
+            function draw3DCar(c, carDef, cx, cy, scale, steer, isBoosting, hitFlash) {
+                const w = 130 * scale;
+                const h = 72 * scale;
+                if (w < 6) return;
+
+                c.save();
+                c.translate(cx, cy);
+                c.rotate((steer || 0) * 0.08);
+
+                if (hitFlash && Math.floor(performance.now() / 60) % 2 === 0) {
+                    c.globalAlpha = 0.55;
+                }
+
+                // 影
+                c.fillStyle = 'rgba(0,0,0,0.45)';
+                c.beginPath();
+                c.ellipse(0, 0, w * 0.56, h * 0.18, 0, 0, Math.PI * 2);
+                c.fill();
+
+                // タイヤ
+                c.fillStyle = '#0f172a';
+                c.fillRect(-w * 0.52, -h * 0.34, w * 0.18, h * 0.34);
+                c.fillRect(w * 0.34, -h * 0.34, w * 0.18, h * 0.34);
+
+                // ボディ下部
+                c.fillStyle = carDef.dark;
+                c.beginPath();
+                if (c.roundRect) c.roundRect(-w * 0.48, -h * 0.58, w * 0.96, h * 0.48, h * 0.12);
+                else c.rect(-w * 0.48, -h * 0.58, w * 0.96, h * 0.48);
+                c.fill();
+
+                // メインボディ
+                c.fillStyle = carDef.body;
+                c.beginPath();
+                if (c.roundRect) c.roundRect(-w * 0.45, -h * 0.72, w * 0.90, h * 0.52, h * 0.16);
+                else c.rect(-w * 0.45, -h * 0.72, w * 0.90, h * 0.52);
+                c.fill();
+
+                // ルーフ
+                c.fillStyle = carDef.roof;
+                c.beginPath();
+                if (c.roundRect) c.roundRect(-w * 0.32, -h * 1.02, w * 0.64, h * 0.38, h * 0.14);
+                else c.rect(-w * 0.32, -h * 1.02, w * 0.64, h * 0.38);
+                c.fill();
+
+                // リアガラス
+                c.fillStyle = '#0f172a';
+                c.beginPath();
+                if (c.roundRect) c.roundRect(-w * 0.25, -h * 0.94, w * 0.50, h * 0.22, h * 0.06);
+                else c.rect(-w * 0.25, -h * 0.94, w * 0.50, h * 0.22);
+                c.fill();
+
+                // テールランプ
+                c.fillStyle = '#fef08a';
+                c.fillRect(-w * 0.38, -h * 0.45, w * 0.18, h * 0.12);
+                c.fillRect(w * 0.20, -h * 0.45, w * 0.18, h * 0.12);
+
+                // ウイング
+                c.fillStyle = carDef.light;
+                c.fillRect(-w * 0.50, -h * 0.80, w * 1.00, h * 0.10);
+
+                // ブースト時の炎
+                if (isBoosting) {
+                    const fl = (Math.random() * 0.4 + 0.8) * h * 0.58;
+                    c.fillStyle = '#ff6600';
+                    c.beginPath();
+                    c.arc(-w * 0.22, -h * 0.15, fl * 0.36, 0, Math.PI * 2);
+                    c.arc(w * 0.22, -h * 0.15, fl * 0.36, 0, Math.PI * 2);
+                    c.fill();
+                    c.fillStyle = '#fef08a';
+                    c.beginPath();
+                    c.arc(-w * 0.22, -h * 0.15, fl * 0.20, 0, Math.PI * 2);
+                    c.arc(w * 0.22, -h * 0.15, fl * 0.20, 0, Math.PI * 2);
+                    c.fill();
+                }
+
+                c.restore();
+            }
+
+            // ライバル車の頭上にお名前ラベル
+            function drawRivalLabel(c, carDef, cx, cy, scale) {
+                const w = 130 * scale;
+                const h = 72 * scale;
+                if (w < 10) return;
+                const fontSize = Math.max(10, Math.min(20, Math.round(18 * scale)));
+                const labelY = cy - h * 1.18;
+
+                c.save();
+                c.font = '900 ' + fontSize + 'px "M PLUS Rounded 1c", sans-serif';
+                c.textAlign = 'center';
+                c.textBaseline = 'bottom';
+
+                const text = carDef.name;
+                const textW = c.measureText(text).width;
+                const padX = Math.max(5, fontSize * 0.45);
+                const padY = Math.max(2, fontSize * 0.18);
+                const boxW = textW + padX * 2;
+                const boxH = fontSize + padY * 2;
+
+                c.fillStyle = 'rgba(15, 23, 42, 0.85)';
+                c.strokeStyle = carDef.body;
+                c.lineWidth = Math.max(2, fontSize * 0.16);
+                c.beginPath();
+                if (c.roundRect) c.roundRect(cx - boxW / 2, labelY - boxH, boxW, boxH, boxH / 2);
+                else c.rect(cx - boxW / 2, labelY - boxH, boxW, boxH);
+                c.fill();
+                c.stroke();
+
+                c.fillStyle = '#ffffff';
+                c.fillText(text, cx, labelY - padY);
+                c.restore();
+            }
+
+            // === ゲーム更新ループ ===
+            function update(dt) {
+                spinnerAngle += 2.6 * dt;
+                if (gameState !== 'PLAYING') return;
+
+                raceTime += dt;
+                if (player.hitCooldown > 0) player.hitCooldown -= dt;
+                if (player.hitFlash > 0) player.hitFlash -= dt;
+                if (player.shakeTimer > 0) player.shakeTimer -= dt;
+                if (player.padBoostTimer > 0) player.padBoostTimer -= dt;
+                if (boostSoundTimer > 0) boostSoundTimer -= dt;
+
+                const playerSeg = findSegment(player.z);
+                const speedPercent = Math.max(0, player.speed / MAX_SPEED);
+
+                // ブーストエネルギー管理（自動で少しずつ回復＋スターで大幅回復）
+                const manualBoost = input.boost && player.boostEnergy > 4;
+                if (manualBoost) {
+                    player.boostEnergy = Math.max(0, player.boostEnergy - 42 * dt);
+                } else {
+                    player.boostEnergy = Math.min(100, player.boostEnergy + 12 * dt);
+                }
+                boostBar.style.width = Math.round(player.boostEnergy) + '%';
+
+                player.boosting = manualBoost || player.padBoostTimer > 0;
+                const targetMax = player.boosting ? BOOST_SPEED : MAX_SPEED;
+                let throttle = 0.72; // 4歳児向けのやさしいオート前進
+                let steerVal = 0;
+
+                if (stick.active) {
+                    steerVal = stick.dx;
+                    if (stick.dy < -0.15) {
+                        throttle = Math.min(1, -stick.dy * 1.25);
+                    } else if (stick.dy > 0.25) {
+                        throttle = -Math.min(0.6, stick.dy * 0.8);
+                    }
+                } else {
+                    if (input.left) steerVal -= 1;
+                    if (input.right) steerVal += 1;
+                    if (input.up) throttle = 1;
+                    if (input.down) throttle = -0.5;
+                }
+
+                if (player.boosting) {
+                    player.speed = Math.min(targetMax, player.speed + 20000 * dt);
+                    if (boostSoundTimer <= 0) {
+                        playBoostSound();
+                        boostSoundTimer = 0.24;
+                    }
+                } else if (throttle > 0) {
+                    const cruiseMax = MAX_SPEED * (0.48 + 0.52 * throttle);
+                    player.speed += (cruiseMax - player.speed) * Math.min(1, dt * 2.5);
+                } else {
+                    player.speed = Math.max(-3500, player.speed - 9500 * dt);
+                }
+
+                // ハンドルとカーブ遠心力
+                player.x += steerVal * dt * 2.35 * Math.max(0.38, speedPercent);
+                player.x -= dt * 0.52 * speedPercent * playerSeg.curve;
+                skyOffset += playerSeg.curve * speedPercent * dt * 0.8;
+
+                // コース外は減速＆バウンド
+                if (player.x < -1.12) {
+                    player.x = -1.12;
+                    player.speed *= 0.90;
+                } else if (player.x > 1.12) {
+                    player.x = 1.12;
+                    player.speed *= 0.90;
+                }
+
+                // === プレイヤーと障害物・ダッシュボード・スターの当たり判定 ===
+                const pSegIdx = Math.floor(player.z / SEGMENT_LENGTH);
+                for (let s = Math.max(0, pSegIdx - 1); s <= Math.min(segments.length - 1, pSegIdx + 1); s++) {
+                    segments[s].obstacles.forEach(function (ob) {
+                        if (Math.abs(player.x - ob.offset) < 0.28) {
+                            if (ob.type === 'boost') {
+                                if (player.padBoostTimer < 0.9) {
+                                    player.padBoostTimer = 1.25;
+                                    player.speed = Math.max(player.speed, BOOST_SPEED * 0.95);
+                                    playBoostSound();
+                                }
+                            } else if (ob.type === 'star' && !ob.collected) {
+                                ob.collected = true;
+                                player.stars++;
+                                player.boostEnergy = Math.min(100, player.boostEnergy + 35);
+                                player.padBoostTimer = Math.max(player.padBoostTimer, 0.55);
+                                hudStars.textContent = player.stars;
+                                playStarSound();
+                            } else if ((ob.type === 'cone' || ob.type === 'tire' || ob.type === 'rock' || ob.type === 'puddle') && player.hitCooldown <= 0) {
+                                const slowFactor = ob.type === 'puddle' ? 0.62 : 0.42;
+                                player.speed *= slowFactor;
+                                player.hitCooldown = 0.85;
+                                player.hitFlash = 0.85;
+                                player.shakeTimer = 0.28;
+                                if (ob.type === 'puddle') {
+                                    player.x += (Math.random() < 0.5 ? -0.22 : 0.22);
+                                }
+                                playHitSound();
+                            }
+                        }
+                    });
+                }
+
+                // 回転スピナーゲートとの衝突
+                if (pSegIdx === spinnerSegIndex && player.hitCooldown <= 0) {
+                    const barX = Math.cos(spinnerAngle);
+                    if (Math.abs(player.x - barX * 0.45) < 0.28) {
+                        player.speed *= 0.52;
+                        player.hitCooldown = 1.0;
+                        player.hitFlash = 1.0;
+                        player.shakeTimer = 0.3;
+                        playHitSound();
+                    }
+                }
+
+                // プレイヤー前進
+                player.z = Math.max(400, player.z + player.speed * dt);
+
+                // === ライバルAI（4台）: 公平で本気の競争 ===
+                const goalZ = (segments.length - 20) * SEGMENT_LENGTH;
+                rivals.forEach(function (r) {
+                    if (r.hitCooldown > 0) r.hitCooldown -= dt;
+                    if (r.padBoostTimer > 0) r.padBoostTimer -= dt;
+
+                    // 前方の障害物を探してよける
+                    const rSegIdx = Math.floor(r.z / SEGMENT_LENGTH);
+                    let avoidX = null;
+                    for (let look = 2; look <= 7; look++) {
+                        const seg = segments[Math.min(segments.length - 1, rSegIdx + look)];
+                        if (!seg) break;
+                        for (let k = 0; k < seg.obstacles.length; k++) {
+                            const ob = seg.obstacles[k];
+                            if ((ob.type === 'cone' || ob.type === 'tire' || ob.type === 'rock' || ob.type === 'puddle') && Math.abs(r.x - ob.offset) < 0.32) {
+                                avoidX = ob.offset > 0 ? -0.62 : 0.62;
+                                break;
+                            }
+                        }
+                        if (avoidX !== null) break;
+                    }
+
+                    if (avoidX !== null) {
+                        r.targetX = avoidX;
+                    } else {
+                        r.laneTimer -= dt;
+                        if (r.laneTimer <= 0) {
+                            r.targetX = (Math.random() * 1.32) - 0.66;
+                            r.laneTimer = 1.2 + Math.random() * 2.0;
+                        }
+                    }
+                    r.x += (r.targetX - r.x) * dt * 2.6;
+
+                    // ライバル自身も障害物・ダッシュボード判定を受ける
+                    const curSeg = segments[Math.min(segments.length - 1, rSegIdx)];
+                    if (curSeg) {
+                        curSeg.obstacles.forEach(function (ob) {
+                            if (Math.abs(r.x - ob.offset) < 0.25) {
+                                if (ob.type === 'boost') {
+                                    r.padBoostTimer = 0.9;
+                                } else if ((ob.type === 'cone' || ob.type === 'tire' || ob.type === 'rock') && r.hitCooldown <= 0) {
+                                    r.speed *= 0.65;
+                                    r.hitCooldown = 0.9;
+                                }
+                            }
+                        });
+                    }
+
+                    // 公平なスピード計算（ズルなし・本当の実力＋ほどよい接戦）
+                    const baseTarget = MAX_SPEED * r.skill;
+                    const targetSpeed = r.padBoostTimer > 0 ? baseTarget * 1.28 : baseTarget;
+                    r.speed += (targetSpeed - r.speed) * Math.min(1, dt * 1.8);
+                    r.z += r.speed * dt;
+
+                    // プレイヤーとの軽い接触バンプ
+                    if (Math.abs(r.z - player.z) < 220 && Math.abs(r.x - player.x) < 0.32) {
+                        player.x += (player.x > r.x ? 0.08 : -0.08);
+                        playBeep(320, 0.06, 'sine', 0.08);
+                    }
+                });
+
+                // === 正確な順位計算（z が大きい順に並べるだけ！） ===
+                const allCars = [player].concat(rivals).sort(function (a, b) { return b.z - a.z; });
+                const rank = allCars.findIndex(function (c) { return c.isPlayer; }) + 1;
+                const remainM = Math.max(0, Math.round((goalZ - player.z) / 30));
+
+                hudRank.textContent = rank;
+                hudSpeed.textContent = Math.max(0, Math.round(player.speed / 65));
+                hudDist.textContent = remainM + 'm';
+
+                // ゴール判定（プレイヤーがゴールラインを越えた瞬間の本当の順位を表示）
+                if (player.z >= goalZ) {
+                    gameState = 'GOAL';
+                    playFanfare();
+                    goalRank.textContent = rank + 'い！';
+                    goalTime.textContent = 'タイム: ' + raceTime.toFixed(2) + 'びょう / ⭐ ' + player.stars + 'こ';
+
+                    // 5台すべての順位リストを生成
+                    goalStandings.innerHTML = '';
+                    allCars.forEach(function (car, idx) {
+                        const def = CAR_DEFS[car.id];
+                        const row = document.createElement('div');
+                        row.className = 'flex items-center justify-between px-3 py-1.5 rounded-xl font-black text-sm sm:text-base ' +
+                            (car.isPlayer ? 'bg-yellow-400/25 border-2 border-yellow-300 text-yellow-200' : 'bg-white/10 text-white');
+                        row.innerHTML =
+                            '<div class="flex items-center gap-2">' +
+                                '<span class="w-8 text-lg">' + (idx + 1) + 'い</span>' +
+                                '<span class="w-4 h-4 rounded-full border border-white inline-block" style="background:' + def.body + ';"></span>' +
+                                '<span>' + def.name + (car.isPlayer ? '（あなた）' : '') + '</span>' +
+                            '</div>' +
+                            '<span class="text-xs opacity-80">' + (car.z >= goalZ ? 'ゴール!' : 'あと ' + Math.round((goalZ - car.z) / 30) + 'm') + '</span>';
+                        goalStandings.appendChild(row);
+                    });
+
+                    goalScreen.style.display = 'flex';
+                    touchControls.classList.add('hidden');
+                    canvas.style.pointerEvents = 'none';
+                    stick.active = false;
+                }
+            }
+
+            // === 描画ループ ===
+            function render() {
+                const w = canvas.width;
+                const h = canvas.height;
+                ctx.clearRect(0, 0, w, h);
+
+                ctx.save();
+                // 障害物ヒット時の画面シェイク
+                if (player.shakeTimer > 0 && gameState === 'PLAYING') {
+                    const sx = (Math.random() - 0.5) * 18;
+                    const sy = (Math.random() - 0.5) * 14;
+                    ctx.translate(sx, sy);
+                }
+
+                // 空
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.55);
+                skyGrad.addColorStop(0, '#0284c7');
+                skyGrad.addColorStop(1, '#bae6fd');
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, h);
+
+                // 太陽
+                ctx.fillStyle = '#fef08a';
+                ctx.beginPath();
+                ctx.arc(w * 0.8 - (skyOffset * 40 % w), h * 0.18, Math.min(w, h) * 0.07, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 山
+                ctx.fillStyle = '#0369a1';
+                ctx.beginPath();
+                ctx.moveTo(0, h * 0.52);
+                for (let mx = 0; mx <= w + 120; mx += 120) {
+                    const mh = Math.sin((mx + skyOffset * 200) * 0.008) * 55 + 65;
+                    ctx.lineTo(mx, h * 0.52 - mh);
+                }
+                ctx.lineTo(w, h);
+                ctx.lineTo(0, h);
+                ctx.closePath();
+                ctx.fill();
+
+                if (segments.length > 0) {
+                    const baseSeg = findSegment(player.z);
+                    const basePercent = (player.z % SEGMENT_LENGTH) / SEGMENT_LENGTH;
+                    const playerY = baseSeg.p1.world.y + (baseSeg.p2.world.y - baseSeg.p1.world.y) * basePercent;
+                    const camY = playerY + CAMERA_HEIGHT;
+
+                    let maxY = h;
+                    let x = 0;
+                    let dx = -(baseSeg.curve * basePercent);
+                    const visibleSegs = [];
+
+                    for (let n = 0; n < DRAW_DISTANCE; n++) {
+                        const idx = baseSeg.index + n;
+                        if (idx >= segments.length) break;
+                        const seg = segments[idx];
+
+                        project(seg.p1, (player.x * ROAD_WIDTH / 2) - x, camY, player.z, w, h);
+                        project(seg.p2, (player.x * ROAD_WIDTH / 2) - x - dx, camY, player.z, w, h);
+
+                        x += dx;
+                        dx += seg.curve;
+
+                        if (seg.p1.camera.z <= CAMERA_DEPTH || seg.p2.screen.y >= maxY) continue;
+
+                        const x1 = seg.p1.screen.x, y1 = seg.p1.screen.y, w1 = seg.p1.screen.w;
+                        const x2 = seg.p2.screen.x, y2 = seg.p2.screen.y, w2 = seg.p2.screen.w;
+
+                        ctx.fillStyle = seg.color.grass;
+                        ctx.fillRect(0, y2, w, y1 - y2 + 1);
+                        drawPolygon(ctx, x1 - w1 * 1.16, y1, x1 + w1 * 1.16, y1, x2 + w2 * 1.16, y2, x2 - w2 * 1.16, y2, seg.color.rumble);
+                        drawPolygon(ctx, x1 - w1, y1, x1 + w1, y1, x2 + w2, y2, x2 - w2, y2, seg.color.road);
+                        if (seg.color.lane !== seg.color.road) {
+                            drawPolygon(ctx, x1 - w1 * 0.03, y1, x1 + w1 * 0.03, y1, x2 + w2 * 0.03, y2, x2 - w2 * 0.03, y2, seg.color.lane);
+                        }
+
+                        visibleSegs.push(seg);
+                        maxY = y2;
+                    }
+
+                    // 奥から手前へオブジェクト・障害物・アイテム・ライバル車を描画
+                    for (let i = visibleSegs.length - 1; i >= 0; i--) {
+                        const seg = visibleSegs[i];
+                        const scale = seg.p1.screen.scale * (w / 2);
+
+                        seg.props.forEach(function (prop) {
+                            const px = seg.p1.screen.x + prop.offset * seg.p1.screen.w;
+                            const py = seg.p1.screen.y;
+                            if (prop.type === 'tree') {
+                                const tw = Math.max(4, scale * 180);
+                                const th = Math.max(8, scale * 320);
+                                ctx.fillStyle = '#78350f';
+                                ctx.fillRect(px - tw * 0.14, py - th * 0.4, tw * 0.28, th * 0.4);
+                                ctx.fillStyle = '#15803d';
+                                ctx.beginPath();
+                                ctx.arc(px, py - th * 0.65, tw * 0.55, 0, Math.PI * 2);
+                                ctx.fill();
+                                ctx.fillStyle = '#22c55e';
+                                ctx.beginPath();
+                                ctx.arc(px - tw * 0.1, py - th * 0.72, tw * 0.35, 0, Math.PI * 2);
+                                ctx.fill();
+                            } else if (prop.type === 'lamp') {
+                                const lh = Math.max(8, scale * 290);
+                                ctx.fillStyle = '#cbd5e1';
+                                ctx.fillRect(px - 2, py - lh, 4, lh);
+                                ctx.fillStyle = '#fef08a';
+                                ctx.beginPath();
+                                ctx.arc(px, py - lh, Math.max(3, scale * 26), 0, Math.PI * 2);
+                                ctx.fill();
+                            } else if (prop.type === 'arch') {
+                                const aw = seg.p1.screen.w * 2.2;
+                                const ah = Math.max(12, scale * 280);
+                                ctx.fillStyle = '#ef4444';
+                                ctx.fillRect(seg.p1.screen.x - aw / 2, py - ah, aw, ah * 0.22);
+                                ctx.fillStyle = '#ffffff';
+                                ctx.font = '900 ' + Math.max(10, ah * 0.16) + 'px "M PLUS Rounded 1c", sans-serif';
+                                ctx.textAlign = 'center';
+                                ctx.fillText(prop.text, seg.p1.screen.x, py - ah * 0.83);
+                            }
+                        });
+
+                        // 道路上の障害物＆アイテム
+                        seg.obstacles.forEach(function (ob) {
+                            const ox = seg.p1.screen.x + ob.offset * seg.p1.screen.w;
+                            const oy = seg.p1.screen.y;
+                            drawObstacle(ctx, ob, ox, oy, scale, seg.p1.screen.w);
+                        });
+
+                        // 回転スピナーゲート
+                        if (seg.index === spinnerSegIndex) {
+                            const sx = seg.p1.screen.x;
+                            const sy = seg.p1.screen.y - Math.max(20, scale * 160);
+                            const r = Math.max(20, seg.p1.screen.w * 0.92);
+                            ctx.save();
+                            ctx.translate(sx, sy);
+                            ctx.rotate(spinnerAngle);
+                            ctx.fillStyle = '#facc15';
+                            ctx.fillRect(-r, -Math.max(5, r * 0.08), r * 2, Math.max(10, r * 0.16));
+                            ctx.fillStyle = '#ef4444';
+                            ctx.beginPath();
+                            ctx.arc(-r, 0, Math.max(6, r * 0.12), 0, Math.PI * 2);
+                            ctx.arc(r, 0, Math.max(6, r * 0.12), 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillStyle = '#a855f7';
+                            ctx.beginPath();
+                            ctx.arc(0, 0, Math.max(8, r * 0.16), 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.restore();
+                        }
+
+                        // ライバル車描画
+                        rivals.forEach(function (r) {
+                            if (Math.floor(r.z / SEGMENT_LENGTH) === seg.index) {
+                                const rx = seg.p1.screen.x + r.x * seg.p1.screen.w;
+                                const ry = seg.p1.screen.y;
+                                const rScale = Math.max(0.28, seg.p1.screen.scale * (w / 780));
+                                draw3DCar(ctx, CAR_DEFS[r.id], rx, ry, rScale, 0, r.padBoostTimer > 0, false);
+                                drawRivalLabel(ctx, CAR_DEFS[r.id], rx, ry, rScale);
+                            }
+                        });
+                    }
+                }
+
+                // プレイヤー車
+                const steer = stick.active ? stick.dx : ((input.right ? 1 : 0) - (input.left ? 1 : 0));
+                const pScale = Math.min(1.4, Math.max(0.85, w / 900));
+                draw3DCar(ctx, CAR_DEFS[player.id], w / 2, h * 0.85, pScale, steer, player.boosting, player.hitFlash > 0);
+
+                ctx.restore();
+
+                // ゆび1ぽん フローティングジョイスティック描画
+                if (stick.active && gameState === 'PLAYING') {
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(253, 224, 71, 0.9)';
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(stick.startX, stick.startY, 52, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    ctx.moveTo(stick.startX, stick.startY);
+                    ctx.lineTo(stick.currX, stick.currY);
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath();
+                    ctx.arc(stick.currX, stick.currY, 26, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                drawMinimap();
+            }
+
+            function drawMinimap() {
+                const mw = miniCanvas.width;
+                const mh = miniCanvas.height;
+                miniCtx.clearRect(0, 0, mw, mh);
+                if (minimapPoints.length === 0) return;
+
+                miniCtx.strokeStyle = 'rgba(255,255,255,0.65)';
+                miniCtx.lineWidth = 5;
+                miniCtx.lineCap = 'round';
+                miniCtx.lineJoin = 'round';
+                miniCtx.beginPath();
+                minimapPoints.forEach(function (p, idx) {
+                    if (idx === 0) miniCtx.moveTo(p.nx * mw, p.ny * mh);
+                    else miniCtx.lineTo(p.nx * mw, p.ny * mh);
+                });
+                miniCtx.stroke();
+
+                function drawDot(car) {
+                    const segIdx = Math.floor(car.z / SEGMENT_LENGTH);
+                    let best = minimapPoints[0];
+                    for (let i = 0; i < minimapPoints.length; i++) {
+                        if (minimapPoints[i].index <= segIdx) best = minimapPoints[i];
+                    }
+                    miniCtx.fillStyle = CAR_DEFS[car.id].body;
+                    miniCtx.beginPath();
+                    miniCtx.arc(best.nx * mw, best.ny * mh, car.isPlayer ? 6 : 4.5, 0, Math.PI * 2);
+                    miniCtx.fill();
+                    miniCtx.strokeStyle = car.isPlayer ? '#fde047' : '#000000';
+                    miniCtx.lineWidth = 2;
+                    miniCtx.stroke();
+                }
+
+                rivals.forEach(drawDot);
+                drawDot(player);
+            }
+
+            // === グローバル関数を登録 ===
+            window.toggleSound = function () {
+                soundOn = !soundOn;
+                soundBtn.textContent = soundOn ? '🔊 おと: ON' : '🔇 おと: OFF';
+            };
+
+            window.selectCar = function (carId) {
+                if (!CAR_DEFS[carId]) return;
+                selectedCarId = carId;
+                document.querySelectorAll('.car-select-card').forEach(function (b) {
+                    b.classList.toggle('selected', b.getAttribute('data-car') === carId);
+                });
+                ensureAudio();
+                playBeep(520, 0.08, 'triangle', 0.12);
+            };
+
+            window.startGame = function () {
+                if (isStarting || gameState === 'PLAYING' || gameState === 'COUNTDOWN') return;
+                isStarting = true;
+
+                ensureAudio();
+                initCars();
+                raceTime = 0;
+                hudStars.textContent = '0';
+
+                startScreen.style.display = 'none';
+                goalScreen.style.display = 'none';
+                hud.classList.remove('hidden');
+                touchControls.classList.remove('hidden');
+                canvas.style.pointerEvents = 'auto';
+
+                countdownOverlay.classList.remove('hidden');
+                countdownOverlay.classList.add('flex');
+                gameState = 'COUNTDOWN';
+
+                const steps = ['3', '2', '1', 'GO!'];
+                let idx = 0;
+                function nextStep() {
+                    if (idx >= steps.length) {
+                        countdownOverlay.classList.add('hidden');
+                        countdownOverlay.classList.remove('flex');
+                        gameState = 'PLAYING';
+                        isStarting = false;
+                        lastTime = performance.now();
+                        return;
+                    }
+                    countdownText.textContent = steps[idx];
+                    countdownText.style.color = idx === 3 ? '#34d399' : '#fde047';
+                    playBeep(idx === 3 ? 880 : 440, idx === 3 ? 0.32 : 0.15, 'triangle', 0.18);
+                    const delay = idx === 3 ? 450 : 700;
+                    idx++;
+                    setTimeout(nextStep, delay);
+                }
+                nextStep();
+            };
+
+            window.restartGame = function () {
+                isStarting = false;
+                goalScreen.style.display = 'none';
+                hud.classList.add('hidden');
+                touchControls.classList.add('hidden');
+                startScreen.style.display = 'flex';
+                canvas.style.pointerEvents = 'none';
+                stick.active = false;
+                gameState = 'START';
+            };
+
+            startBtn.addEventListener('click', window.startGame);
+            retryBtn.addEventListener('click', window.restartGame);
+
+            // === ゆび1ぽん操作 ===
+            function updateStick(x, y) {
+                const maxR = 65;
+                const rawDx = x - stick.startX;
+                const rawDy = y - stick.startY;
+                const dist = Math.hypot(rawDx, rawDy);
+                const clamped = Math.min(maxR, dist);
+                const ang = Math.atan2(rawDy, rawDx);
+                stick.currX = stick.startX + Math.cos(ang) * clamped;
+                stick.currY = stick.startY + Math.sin(ang) * clamped;
+                stick.dx = (stick.currX - stick.startX) / maxR;
+                stick.dy = (stick.currY - stick.startY) / maxR;
+            }
+
+            canvas.addEventListener('pointerdown', function (e) {
+                if (gameState !== 'PLAYING') return;
+                stick.active = true;
+                stick.id = e.pointerId;
+                stick.startX = stick.currX = e.clientX;
+                stick.startY = stick.currY = e.clientY;
+                stick.dx = 0;
+                stick.dy = 0;
+            });
+            window.addEventListener('pointermove', function (e) {
+                if (!stick.active || e.pointerId !== stick.id) return;
+                updateStick(e.clientX, e.clientY);
+            });
+            function endPointer(e) {
+                if (stick.active && e.pointerId === stick.id) {
+                    stick.active = false;
+                    stick.id = null;
+                    stick.dx = 0;
+                    stick.dy = 0;
+                }
+            }
+            window.addEventListener('pointerup', endPointer);
+            window.addEventListener('pointercancel', endPointer);
+
+            // キーボード操作（PC用）
+            window.addEventListener('keydown', function (e) {
+                if (e.key === 'ArrowLeft' || e.key === 'a') input.left = true;
+                if (e.key === 'ArrowRight' || e.key === 'd') input.right = true;
+                if (e.key === 'ArrowUp' || e.key === 'w') input.up = true;
+                if (e.key === 'ArrowDown' || e.key === 's') input.down = true;
+                if (e.key === ' ') input.boost = true;
+            });
+            window.addEventListener('keyup', function (e) {
+                if (e.key === 'ArrowLeft' || e.key === 'a') input.left = false;
+                if (e.key === 'ArrowRight' || e.key === 'd') input.right = false;
+                if (e.key === 'ArrowUp' || e.key === 'w') input.up = false;
+                if (e.key === 'ArrowDown' || e.key === 's') input.down = false;
+                if (e.key === ' ') input.boost = false;
+            });
+
+            // ブーストボタン
+            function boostOn(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                input.boost = true;
+                boostBtn.classList.add('pressed');
+            }
+            function boostOff(e) {
+                e.preventDefault();
+                e.stopPropagation();
+                input.boost = false;
+                boostBtn.classList.remove('pressed');
+            }
+            boostBtn.addEventListener('pointerdown', boostOn);
+            boostBtn.addEventListener('pointerup', boostOff);
+            boostBtn.addEventListener('pointercancel', boostOff);
+            boostBtn.addEventListener('pointerleave', boostOff);
+
+            function resize() {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+
+            function loop(now) {
+                if (!lastTime) lastTime = now;
+                const dt = Math.min(0.05, (now - lastTime) / 1000);
+                lastTime = now;
+                update(dt);
+                render();
+                requestAnimationFrame(loop);
+            }
+
+            // 初期化
+            resize();
+            buildTrack();
+            initCars();
+            requestAnimationFrame(loop);
+        });
+    </script>
+<script src="../assets/read-lang.js"></script>
+</main>
+</body>
+</html>
