@@ -122,7 +122,7 @@ section[id],h2[id]{scroll-margin-top:16px}
   </section>
 <!-- 一遊の今の興味セクション：トップページの「今日のゲーム」の後などに挿入する想定。
      スタイルはこのセクション内に閉じているので、既存CSSと競合しない。 -->
-<section class="interest" aria-labelledby="interest-title" data-say-ja="いちゆうの、いま、きになることだよ。なぜ、なぜって、たくさん、きいているよ。おはなしが、いつつ、あるよ。すぴーかーの、ぼたんを、おすと、きけるよ。" data-say-en="These are the things Ichiyu wonders about now. He asks why, why, why. There are five little stories. Tap the speaker button to listen.">
+<section class="interest" aria-labelledby="interest-title" data-say-ja="いちゆうの、いま、きになることだよ。なぜ、なぜって、たくさん、きいているよ。おはなしが、むっつ、あるよ。すぴーかーの、ぼたんを、おすと、きけるよ。" data-say-en="These are the things Ichiyu wonders about now. He asks why, why, why. There are six little stories. Tap the speaker button to listen.">
   <style>
     .interest{box-sizing:border-box;background:linear-gradient(160deg,#fff7e0,#ffeef6 60%,#e8f7ff)}
     .interest *{box-sizing:border-box}
@@ -148,6 +148,10 @@ section[id],h2[id]{scroll-margin-top:16px}
     .interest .panel .num{display:inline-block;align-self:flex-start;background:#5b3a8e;color:#fff;
       font-weight:bold;border-radius:0 0 14px 0;padding:2px 14px;font-size:14px}
     .interest .panel svg{display:block;width:100%;height:auto}
+    .interest .panel img.map{display:block;width:100%;height:auto}
+    .interest .detail{margin:0 14px 14px}
+    .interest .detail a{display:inline-block;background:#e8f7ff;border:2px solid #4cc9f0;color:#1565c0;
+      border-radius:999px;padding:6px 14px;font-size:13px;font-weight:bold;text-decoration:none}
     .interest .bubble{margin:12px 14px 0;background:#fff8e7;border:2px solid #ffb7c5;border-radius:16px;
       padding:10px 14px;font-weight:bold;color:#333;font-size:16px;line-height:1.6}
     .interest .answer{margin:10px 14px 16px;font-size:15px;line-height:1.75;color:#444}
@@ -155,8 +159,8 @@ section[id],h2[id]{scroll-margin-top:16px}
   </style>
 
   <h2 id="interest-title" data-en="🔭 What Ichiyu Loves Now">🔭 一遊の今の興味</h2>
-  <p class="lead" data-en-html="Lately, Ichiyu is a &lt;strong&gt;why?&lt;/strong&gt; question champion, asking one question after another. Bright summers and dark winters, echoes in tunnels, his beloved mama, why we sleep, and what 3D is — if it makes him curious, he wants to know everything about it.">最近の一遊は、日常の「<strong>なぜ？</strong>」を次々に聞いてくる質問名人です。
-  夏と冬の明るさ、トンネルの響き、大好きなママのこと、眠る理由、3Dってなに？まで——気になったら、とことん知りたくなります。</p>
+  <p class="lead" data-en-html="Lately, Ichiyu is a &lt;strong&gt;why?&lt;/strong&gt; question champion, asking one question after another. Bright summers and dark winters, echoes in tunnels, his beloved mama, why we sleep, what 3D is, and where Santa's country is — if it makes him curious, he wants to know everything about it.">最近の一遊は、日常の「<strong>なぜ？</strong>」を次々に聞いてくる質問名人です。
+  夏と冬の明るさ、トンネルの響き、大好きなママのこと、眠る理由、3Dってなに？、サンタさんの国はどこ？まで——気になったら、とことん知りたくなります。</p>
   <p class="quiz" data-en="🏆 Perfect scores on the space, sound, family, and sleep quizzes!">🏆 宇宙・音・家族・睡眠のクイズ、ぜんぶ満点でした！</p>
 
   <div class="carousel" id="interest-carousel">
@@ -285,6 +289,16 @@ section[id],h2[id]{scroll-margin-top:16px}
       3Dは、<strong>前と後ろ、近いと遠い</strong>があるよ。ぐるっと回って横や後ろから見たり、
       本物の街みたいに中に入って歩いたりできるんだ。
       ママのレースゲームも、甲府の街を馬に乗って走るゲームも3Dだよ。</p>
+    </li>
+    <li class="panel" data-say-ja="さんたさんの、くには、どこに、あるの？いちゆうの、おうち、こうふは、にほんの、まんなか、あたりだよ。にほんは、あじあっていう、おおきな、ちいきの、ひがしの、はし。さんたさんの、くに、ふぃんらんどと、ぱぱが、すんでた、えすとにあは、よーろっぱっていう、ちいきの、きたの、ほうだよ。ちきゅうの、はんたいがわに、ちかいくらい、とおいけど、りくは、ぜんぶ、つながっていて、あわせると、ゆーらしあたいりくっていう、おおきな、りくだよ。ふぃんらんどと、えすとにあは、うみを、はさんで、むかい、どうしだよ。" data-say-en="Where is Santa's country? Ichiyu's home, Kofu, is near the middle of Japan. Japan is at the east edge of a big region called Asia. Santa's country, Finland, and Estonia, where Papa used to live, are in the north of a region called Europe. They are almost on the other side of the Earth, but the land is all connected. Together it is one big land called Eurasia. Finland and Estonia face each other across the sea.">
+      <span class="num" data-en="Panel 6">6コマ目</span>
+      <img class="map" src="./assets/santa-map-kids.png" alt="世界地図。日本はアジアの東のはしで甲府に星印、サンタさんの国フィンランドとエストニアはヨーロッパの北の方。左下に地球儀の絵" loading="lazy">
+      <p class="bubble" data-en="“Where is Santa's country?”">「サンタさんの国は、どこにあるの？」</p>
+      <p class="answer" data-en-html="Ichiyu's home, Kofu, is near the middle of Japan. Japan is at the east edge of a big region called <strong>Asia</strong>. Santa's country, <strong>Finland</strong>, and <strong>Estonia</strong>, where Papa used to live, are in the north of a region called <strong>Europe</strong>. They are almost on the other side of the Earth, but the land is all connected — together it is one big land called <strong>Eurasia</strong>. Finland and Estonia face each other across the sea.">いちゆうのおうち（甲府）は、日本の真ん中あたり。日本は<strong>アジア</strong>っていう大きな地域の東のはしにあるよ。
+      サンタさんの国<strong>フィンランド</strong>と、パパが住んでた<strong>エストニア</strong>は、<strong>ヨーロッパ</strong>っていう地域の北の方。
+      地球の反対側に近いくらい遠いけど、陸は全部つながっていて、合わせると<strong>ユーラシア大陸</strong>っていう大きな陸地なんだ。
+      フィンランドとエストニアは、海をはさんで向かい同士だよ。</p>
+      <p class="detail"><a href="./assets/world-map-detail.png" target="_blank" rel="noopener" data-en="🗺️ See the detailed map (for grown-ups)">🗺️ くわしい地図を見る（おとな用）</a></p>
     </li>
 </ol>
     </div>
