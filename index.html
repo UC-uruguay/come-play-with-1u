@@ -454,5 +454,16 @@ t.classList.remove('pop-anim');void t.offsetWidth;t.classList.add('pop-anim');
 })();
 </script>
 <script src="./assets/read-lang.js"></script>
+
+<script>
+(function(){
+  var heading=document.getElementById('diary-title');
+  if(!heading)return;
+  var now=new Date();
+  var fifthBirthday=new Date(2027,1,6);
+  var age=now>=fifthBirthday?5:4;
+  heading.textContent='📖 一遊'+age+'歳日記';
+})();
+</script>
 </body>
 </html>
