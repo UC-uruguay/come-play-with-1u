@@ -1,0 +1,126 @@
+<!doctype html><html lang="ja" data-title-en="Catch the Thief! Patrol Car and White Bike Game"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#cfe8ff"><title>どろぼうをつかまえよう！パトカーと白バイ</title><style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:system-ui,"Hiragino Sans",sans-serif;background:linear-gradient(180deg,#bfe3ff 0%,#e8f7ff 55%,#fff3cf 100%);color:#26324a;text-align:center;touch-action:none;-webkit-user-select:none;user-select:none}
+main{height:100dvh;max-width:680px;margin:auto;padding:10px 10px 8px;display:flex;flex-direction:column;align-items:center;gap:6px}
+h1{font-size:clamp(21px,5.6vw,32px);margin:0;line-height:1.25}
+p{font-size:clamp(14px,3.8vw,18px);margin:0;font-weight:bold}
+#listen{font-size:20px;border:0;border-radius:50%;width:52px;height:52px;background:#ff8fab;color:#fff;box-shadow:0 3px 0 #d65c7e;cursor:pointer;flex:none}
+#stage{position:relative;width:min(96vw,640px);flex:1;min-height:300px;border-radius:24px;overflow:hidden;border:5px solid #fff;box-shadow:0 6px 18px #0002;background:linear-gradient(180deg,#a8dcff 0 34%,#8fd07a 34% 44%,#5b6470 44% 100%)}
+#stage:before{content:"☁️　　☁️　　　☀️　　☁️";position:absolute;top:8px;left:0;right:0;font-size:30px;letter-spacing:12px;opacity:.95}
+.roadline{position:absolute;left:0;right:0;height:10px;background:repeating-linear-gradient(90deg,#fff 0 46px,transparent 46px 92px);opacity:.9;animation:dash .5s linear infinite}
+@keyframes dash{to{background-position-x:-92px}}
+.vehicle{position:absolute;width:96px;height:96px;margin:-48px 0 0 -48px;display:grid;place-items:center;font-size:64px;line-height:1;cursor:grab;touch-action:none;filter:drop-shadow(0 5px 4px #0004);z-index:3}
+.vehicle .label{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);font-size:15px;font-weight:bold;background:#fff;border-radius:999px;padding:2px 10px;white-space:nowrap;box-shadow:0 2px 5px #0003}
+#bike{font-size:58px}
+#bike .ring{position:absolute;inset:6px;border:5px solid #fff;border-radius:50%;background:#ffffffcc;z-index:-1;box-shadow:0 0 0 3px #f5b301}
+#thief{cursor:default;z-index:2}
+#thief .label{background:#333;color:#fff}
+.speedlines{position:absolute;right:78px;top:38px;font-size:22px;letter-spacing:-4px;opacity:0;transition:opacity .15s}
+#bike.fast .speedlines{opacity:1}
+#message{font-size:clamp(19px,5.4vw,27px);font-weight:bold;min-height:1.5em;line-height:1.3}
+#again{font-size:19px;font-weight:bold;border:0;border-radius:16px;padding:12px 24px;background:#2f7fd0;color:#fff;box-shadow:0 4px 0 #1c5a96;cursor:pointer;display:none}
+#again:active,#listen:active{transform:scale(.95)}
+small{font-size:13px}
+a{color:#1c5a96;font-size:15px;font-weight:bold;padding:4px}
+.confetti{position:absolute;top:-30px;font-size:30px;z-index:5;animation:fall 2.2s ease-in forwards;pointer-events:none}
+@keyframes fall{to{transform:translateY(120vh) rotate(340deg);opacity:.2}}
+</style></head><body>
+<main data-say-ja="どろぼうを、つかまえよう。パトカーと、しろバイ、どっちも、ゆびで、うごかせるよ。パトカーは、はやくないから、どろぼうに、おいつけないの。しろバイは、ブーンって、はやいよ。しろバイで、どろぼうに、くっついて、つかまえよう。" data-say-en="Catch the thief! You can move both the patrol car and the white bike with your finger. The patrol car is not fast, so it cannot catch the thief. The white bike is super fast. Touch the thief with the white bike to catch him!">
+<h1 data-en="🚓 Catch the Thief! 🏍️">🚓 どろぼうをつかまえよう！ 🏍️</h1>
+<p data-en="Drag the patrol car and the white bike with your finger!">パトカーも白バイも、ゆびでうごかせるよ！</p>
+<div id="stage">
+  <div class="roadline" style="top:62%"></div>
+  <div class="roadline" style="top:84%"></div>
+  <div class="vehicle" id="thief"><span>🚗</span><span class="label" data-en="Thief">どろぼう</span></div>
+  <div class="vehicle" id="patrol"><span>🚓</span><span class="label" data-en="Patrol car">パトカー</span></div>
+  <div class="vehicle" id="bike"><span class="ring"></span><span class="speedlines">💨💨</span><span>🏍️</span><span class="label" data-en="White bike">白バイ</span></div>
+</div>
+<div id="message">どろぼうが にげてる！</div>
+<button id="again" data-en="Again!">もういっかい！</button>
+<small data-en="Ichiyu made this game by talking to AI. Made on January 2, 2027.">一遊がAIに話しかけて作ったゲームだよ。できた日：2027年1月2日</small>
+<a href="../index.html" data-en="← Back home">← ホームにもどる</a>
+</main>
+<script>
+const stage=document.querySelector('#stage'),msg=document.querySelector('#message'),again=document.querySelector('#again');
+const els={thief:document.querySelector('#thief'),patrol:document.querySelector('#patrol'),bike:document.querySelector('#bike')};
+const EN={'どろぼうが にげてる！':'The thief is running away!','パトカーじゃ おいつけない！':'The patrol car cannot catch him!','白バイが きた！ブーン！':'The white bike is here! Vroom!','白バイは はやいよ！つかまえよう！':'The white bike is fast! Catch him!','つかまえた！やったー！🎉':'Caught him! Yay! 🎉','もうすこし！':'Almost there!'};
+function isEn(){return localStorage.getItem('1u-lang')==='en'}
+function T(t){return isEn()&&EN[t]?EN[t]:t}
+function say(t){const x=T(t);if(window.__1uSpeak){window.__1uSpeak(x)}else if('speechSynthesis'in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(x);u.lang=isEn()?'en-US':'ja-JP';u.rate=1.05;speechSynthesis.speak(u)}}
+function rules(){say(isEn()?'Catch the thief! You can move both the patrol car and the white bike with your finger. The patrol car is not fast, so it cannot catch the thief. The white bike is super fast. Touch the thief with the white bike to catch him!':'どろぼうを、つかまえよう。パトカーと、しろバイ、どっちも、ゆびで、うごかせるよ。パトカーは、はやくないから、どろぼうに、おいつけないの。しろバイは、ブーンって、はやいよ。しろバイで、どろぼうに、くっついて、つかまえよう。')}
+
+let W=0,H=0,caught=false,bikeIn=false,lastMsg='';
+const pos={thief:{x:0,y:0,vx:130,vy:40},patrol:{x:0,y:0,tx:0,ty:0,drag:false},bike:{x:-120,y:0,tx:-120,ty:0,drag:false}};
+function size(){const r=stage.getBoundingClientRect();W=r.width;H=r.height}
+function place(k){els[k].style.left=pos[k].x+'px';els[k].style.top=pos[k].y+'px'}
+function reset(){
+  size();caught=false;bikeIn=false;again.style.display='none';
+  pos.thief={x:W*0.72,y:H*0.66,vx:135,vy:36};
+  pos.patrol={x:W*0.22,y:H*0.72,tx:W*0.22,ty:H*0.72,drag:false};
+  pos.bike={x:-110,y:H*0.86,tx:-110,ty:H*0.86,drag:false};
+  els.bike.classList.remove('fast');
+  stage.querySelectorAll('.confetti').forEach(c=>c.remove());
+  setMsg('どろぼうが にげてる！');
+  ['thief','patrol','bike'].forEach(place);
+  setTimeout(()=>{if(!caught){bikeIn=true;pos.bike.tx=W*0.3;pos.bike.ty=H*0.86;setMsg('白バイが きた！ブーン！');say('白バイが きた！ブーン！')}},1600);
+}
+function setMsg(t){lastMsg=t;msg.textContent=T(t)}
+document.addEventListener('1u-lang',()=>{msg.textContent=T(lastMsg)});
+
+function bindDrag(k){
+  const el=els[k];
+  el.addEventListener('pointerdown',e=>{if(caught)return;if(pos.patrol.drag||pos.bike.drag)return;pos[k].drag=true;el.setPointerCapture(e.pointerId);move(e)});
+  el.addEventListener('pointermove',e=>{if(pos[k].drag)move(e)});
+  const end=()=>{pos[k].drag=false};
+  el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  function move(e){const r=stage.getBoundingClientRect();pos[k].tx=Math.max(44,Math.min(W-44,e.clientX-r.left));pos[k].ty=Math.max(H*0.46,Math.min(H-44,e.clientY-r.top))}
+}
+bindDrag('patrol');bindDrag('bike');
+
+function stepToward(k,maxSpeed,dt){
+  const p=pos[k],dx=p.tx-p.x,dy=p.ty-p.y,d=Math.hypot(dx,dy);
+  if(d<2)return 0;
+  const s=Math.min(d,maxSpeed*dt);
+  p.x+=dx/d*s;p.y+=dy/d*s;
+  return s/Math.max(dt,0.001);
+}
+function catchThief(){
+  caught=true;
+  pos.thief.vx=0;pos.thief.vy=0;
+  setMsg('つかまえた！やったー！🎉');say('つかまえた！やったー！');
+  again.style.display='block';
+  const em=['🎉','⭐','🎊','🏆','✨'];
+  for(let i=0;i<26;i++){const c=document.createElement('div');c.className='confetti';c.textContent=em[i%em.length];c.style.left=(Math.random()*94)+'%';c.style.animationDelay=(Math.random()*0.7)+'s';stage.append(c)}
+}
+let prev=performance.now(),patrolWarned=0;
+function loop(now){
+  const dt=Math.min(0.05,(now-prev)/1000);prev=now;
+  if(!caught){
+    // どろぼう：にげる。パトカーが近づくと加速して逃げ切る（パトカーには速いモードがない）
+    const t=pos.thief,p=pos.patrol,b=pos.bike;
+    const dp=Math.hypot(t.x-p.x,t.y-p.y),db=Math.hypot(t.x-b.x,t.y-b.y);
+    let sp=150;
+    if(dp<190){sp=330;const dx=t.x-p.x,dy=t.y-p.y,d=Math.max(dp,1);t.vx=dx/d*sp;t.vy=dy/d*sp*0.55;
+      if(now-patrolWarned>2600&&bikeIn){patrolWarned=now;setMsg('パトカーじゃ おいつけない！');say('パトカーじゃ、おいつけない！しろバイだ！')}}
+    else if(db<150){sp=215;const dx=t.x-b.x,dy=t.y-b.y,d=Math.max(db,1);t.vx=dx/d*sp;t.vy=dy/d*sp*0.55}
+    else{const d=Math.hypot(t.vx,t.vy)||1;t.vx=t.vx/d*sp;t.vy=t.vy/d*sp*0.6}
+    t.x+=t.vx*dt;t.y+=t.vy*dt;
+    if(t.x<52){t.x=52;t.vx=Math.abs(t.vx)} if(t.x>W-52){t.x=W-52;t.vx=-Math.abs(t.vx)}
+    if(t.y<H*0.5){t.y=H*0.5;t.vy=Math.abs(t.vy)} if(t.y>H-52){t.y=H-52;t.vy=-Math.abs(t.vy)}
+    // パトカー：ゆっくり（速いモードなし）。白バイ：ブーンと速い
+    stepToward('patrol',185,dt);
+    const bs=stepToward('bike',720,dt);
+    els.bike.classList.toggle('fast',bs>260);
+    if(bikeIn&&db<86)catchThief();
+    else if(bikeIn&&db<170&&lastMsg!=='もうすこし！')setMsg('もうすこし！');
+    ['thief','patrol','bike'].forEach(place);
+  }
+  requestAnimationFrame(loop);
+}
+again.onclick=()=>{reset();say('もういっかい！どろぼうを、つかまえよう！')};
+window.addEventListener('resize',()=>{size()});
+reset();requestAnimationFrame(loop);
+setTimeout(rules,700);
+</script>
+<script src="../assets/read-lang.js"></script>
+</body></html>
